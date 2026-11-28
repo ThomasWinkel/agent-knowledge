@@ -73,6 +73,7 @@ A formula like `LineWeight = INDEX(i,TheDoc!User.Weights)` puts text into a numb
 
 - Store numbers with `.` in the lists (write them with `InvariantCulture`).
 - Colors region-proof: keep `R,G,B` triplets in a `;` list and split with an explicit delimiter: `RGB(INDEX(0,INDEX(i,L),","),INDEX(1,INDEX(i,L),","),INDEX(2,INDEX(i,L),","))` worked in both regions.
+- Also working (region `,`/`;`, Visio 2019 build 20625): `SUBSTITUTE(INDEX(i,"RGB(0,0,0);RGB(64,64,64)"),",",LISTSEP())` (the text gets the region's separator before Visio parses it); three lists of numbers `RGB(INDEX(i,Lr)*1,INDEX(i,Lg)*1,INDEX(i,Lb)*1)`. An index out of range (`LOOKUP` = -1) gives an empty item: the `*1` form turns it into `#VALUE!` (Error 47), the `SUBSTITUTE` form into color 0; use `MAX(0,LOOKUP(...))` or INDEX's 4th argument for a default.
 - The cells follow a list edit live and keep it after save + reopen.
 - `EVALTEXT(x)` evaluates a shape's text, not a string: `EVALTEXT("1.5 pt")`-style use gave 0.
 
