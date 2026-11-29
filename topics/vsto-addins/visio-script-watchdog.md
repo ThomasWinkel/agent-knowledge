@@ -42,7 +42,9 @@ $p = Start-Process $cdb -ArgumentList "-pv -p $procId -cf `"$cmd`"" -RedirectSta
 if (-not $p.WaitForExit(180000)) { Stop-Process -Id $p.Id -Force }   # then kill Visio as usual
 ```
 
-Also dump the script's own PowerShell process: it shows the COM call that waits (on a pipeline thread, not thread 0). A Visio still running ~10 s after the script ended (Quit did not finish) is worth a dump too.
+Also dump the script's own PowerShell process: it shows the COM call that waits (on a pipeline thread, not thread 0).
+
+A Visio still running ~10 s after the script ended (`Quit()` returned, process stays): no dump needed, kill it by its Windows PID. Seen in 5 of 8 runs with `Quit()` right after a long add-in command and in 5 of 175 short script runs (Visio 2019 C2R x64 with a VSTO add-in, 2026-11). The dumps (~1.1-1.2 GB each) all showed the same: main thread idle in Visio's message loop (`win32u!NtUserWaitMessage` under `VISLIB`), managed threads only main + finalizer + one idle, no lock held (`!syncblk`), so the add-in was not busy. Cause unknown.
 
 Read it later (first read downloads symbols, ~1 min; then seconds):
 
