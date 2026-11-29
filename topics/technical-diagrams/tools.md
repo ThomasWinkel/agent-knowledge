@@ -9,7 +9,8 @@ description: Read when deciding which diagram kinds/disciplines a tool supports 
 
 - EPLAN: Electric P8, Fluid, Preplanning/P&ID, Pro Panel on one platform. Page types decide the representation: e.g. `Schematic multi-line`, `Schematic single-line`, `Fluid power schematic`, `Panel layout`, `Topology`, `Graphic` (help 2.8/2.9 page type and cross-reference pages; full lists not read). Fluid covers hydraulics, pneumatics, lubrication, cooling, cooling lubricant, gas engineering ([fluid-power](fluid-power.md)).
 - Zuken E3.series: E3.fluid for hydraulic, pneumatic, cooling and lubrication schematics, standalone or mixed with electric in one project and database; one device in pneumatic schematic, installation diagrams and manifold layouts; hose/tube sizing checks (zuken.com product pages, vendor claims).
-- Aucotec Engineering Base, Siemens COMOS: plant engineering, one data model for process (P&ID), electrical and automation; P&ID is the start, circuit diagrams and tag sheets generated from typicals (vendor pages, marketing level; object model not read).
+- Aucotec Engineering Base, Siemens COMOS: plant engineering, one data model for process (P&ID), electrical and automation; P&ID is the start, circuit diagrams and tag sheets generated from typicals (vendor pages, marketing level).
+- Engineering Base is built on Visio: Visio is its graphics editor, all data lives in Microsoft SQL Server; each object exists once in the database, diagrams, data sheets and lists are representations of it; multi-user, parallel work by design; graphics drawn with plain Visio tools carry no logic (no designation); only certain Visio versions are supported, Aucotec ships its own Visio 2016 package (Aucotec EB help on productguides.aucotec.com, trade articles 2005/2007; search summaries, internals not read).
 - Visio: separate templates per area (P&ID, Fluid Power, HVAC, Plumbing, electrical), no link between diagrams.
 
 ## One device, several representations
