@@ -10,6 +10,7 @@ Shared knowledge for AI agents: internal processes, private APIs, conventions an
 
 - [.NET Framework](topics/dotnet-framework/index.md) — .NET Framework 4.x (net48) runtime: where its classes behave differently from modern .NET or from the docs - gotchas and workarounds.
 - [IEC 81346 reference designation](topics/iec-81346/index.md) — IEC 81346 reference designations (device tags) for schematics: aspects and syntax, letter-code classification, how EPLAN implements it.
+- [Product classification](topics/product-classification/index.md) — Product master data standards for parts/article data: ECLASS, ETIM, BMEcat - structure, licenses, which CAE tools import what, concepts for an own parts data model.
 - [Technical diagram kinds](topics/technical-diagrams/index.md) — Kinds of technical schematics (electric, fluid power, process/P&ID, layout): standards, minimum content, line and port conventions, how CAE tools group them and link one device across diagrams.
 - [Visio content deployment](topics/visio-content-deployment/index.md) — Installing Visio stencils and templates so Visio lists them: MSI PublishComponent (Solution Publishing), ConfigChangeID, content cache, file paths.
 - [Visio VSDX file format](topics/visio-vsdx-file-format/index.md) — Reading a saved Visio .vsdx without Visio: package parts, top-level shapes, master inheritance of rows, cell value meaning vs COM, reading while open, speed.
