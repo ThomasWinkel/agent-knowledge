@@ -1,9 +1,9 @@
 ---
-title: Visio hyperlinks to pages and shapes - Visio and PDF export
-description: Read when Visio shapes link to another page or shape (Hyperlink SubAddress) and the links must also work in PDF export, or survive page renames.
+title: Visio hyperlinks to pages, shapes, files and URLs - Visio and PDF export
+description: Read when Visio shapes link to another page or shape (SubAddress) or to a file or URL (Address) and the links must work in PDF export, or survive page renames.
 ---
 
-# Visio hyperlinks to pages and shapes
+# Visio hyperlinks to pages, shapes, files and URLs
 
 A shape's `Hyperlink.<row>.SubAddress` names a page (`Page-2`) or a shape on a page (`Page-2/Sheet.5`). Visio follows both. **PDF export resolves a shape only in the form `<page>/Sheet.<ID>`**; by its name (`Page-2/MyShape`) the link is dropped. For a shape link the PDF target is the shape's top-left corner, not just the page top.
 
@@ -24,11 +24,25 @@ Measured 2026-11, Visio 2019 C2R x64 (build 20527), COM from PowerShell (`Hyperl
 | unknown page (e.g. renamed) | nothing, no error | no link |
 | `Invisible` = 1 | `Follow()` by code still goes | **no link** |
 
-- Only the first hyperlink row of a shape reaches the PDF: a page link in row 2 after a (name-form) shape link in row 1 was missing; an invisible page link in row 1 + a shape link in row 2 gave none.
+- Only the first hyperlink row of a shape reaches the PDF: a page link in row 2 after a (name-form) shape link in row 1 was missing; an invisible page link in row 1 + a shape link in row 2 gave none; three external links (URL, file, URL) gave only row 1.
 - Link area in the PDF = the shape's own box: for a group its `Width` x `Height`; a sub-shape outside it (e.g. a text block beside a 5 x 5 mm symbol) gets no link area.
 - Formulas work in both cells: `Invisible = NOT(TheDoc!User.showLinks)` switches the PDF link on and off with a document cell; `SubAddress = User.target` with `User.target` = the cross-page formula below gave the same links.
 - Every link appeared twice in the PDF (two identical `/Link` annotations, same rect), with and without structure tags / document properties. Harmless in viewers.
 - So for PDF: page by its local name, shape by `Sheet.<ID>`. Let the target build its own address, `User.myTarget = PAGENAME()&"/Sheet."&ID()`, and link to it: `SubAddress = Pages[TargetPage]!Sheet.5!User.myTarget`. `ID()` gives `Sheet.12` (no decimals), a pasted copy gets its own ID, a page rename follows (measured). Visio exports no zoom; only post-processing the PDF could set one (e.g. `/FitR`, _unverified_).
+
+## Files and URLs (`Address`)
+
+Measured 2026-11, Visio 2019 C2R x64 (build 20625), `Document.ExportAsFixedFormat`, PDF read with `pypdf`. Opening a link (security prompt, which viewer) not tested.
+
+| `Address` | `Hyperlink.CreateURL(false)` | PDF export |
+|---|---|---|
+| `C:\dir\ds.pdf` | `file://C:\dir\ds.pdf` | `/URI` `file:///C:/dir/ds.pdf` |
+| `C:\dir\ds.pdf#page=2` | fragment kept | `/URI` `file:///C:/dir/ds.pdf#page=2` |
+| `ds\ds.pdf` (relative) | resolved against `Document.HyperlinkBase` (else the document folder: _unverified_) | `/URI` `ds/ds.pdf`, still relative; `HyperlinkBase` not applied (with and without it) |
+| `https://host/ds.pdf#page=2` | as is | `/URI` as is, fragment kept |
+
+- A relative link in the PDF resolves against the PDF's own location in a viewer (_unverified_): ship PDF and documents in the same folder layout, or write absolute addresses before export.
+- Several links per shape: Visio keeps all rows (context menu: _unverified_), the PDF only row 1 (above). For several data sheets in a PDF use one shape per link.
 
 ## Survive a page rename
 
@@ -43,6 +57,7 @@ Visio rewrites the `Pages[..]` reference on rename ([visio-cross-shape-reference
 
 ## Gotchas
 
+- `Shape.AddHyperlink()` on a shape that already has a hyperlink row returns that row (row 1): setting its `Address` overwrites the link. `Shape.Hyperlinks.Add()` adds a new row (`Row_2`, ...).
 - `User.page` cannot be created: `The name 'page' is a reserved system name.`
 - A reference `Pages[B]!T!User.x` to a shape named `T` failed (`Bad ShapeSheet name.`); `Pages[B]!Sheet.<ID>!User.x` worked.
 - _Unverified:_ Ctrl+click / context menu in the UI, other PDF viewers' handling of zoom 0, Visio versions other than 2019, `Sheet.<ID>` of a sub-shape in a group, target page with a different drawing scale.
