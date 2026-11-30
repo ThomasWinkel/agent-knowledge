@@ -1,6 +1,6 @@
 ---
 title: Typed values in Visio ShapeSheet cells
-description: Read when Visio code writes or reads values in ShapeSheet cells: text, numbers, dates, empty cells, errors, new rows, instances, Shape Data lists (show a key's item), units, GUARD, read-only files.
+description: "Read when Visio code writes or reads values in ShapeSheet cells: text, numbers, dates, empty cells, errors, new rows, instances, Shape Data lists (show a key's item), units, GUARD, read-only files."
 ---
 
 # Typed values in Visio ShapeSheet cells
