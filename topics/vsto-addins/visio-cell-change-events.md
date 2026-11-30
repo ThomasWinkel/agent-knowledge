@@ -1,6 +1,6 @@
 ---
 title: Visio cell change events - marker cell vs filtered CellChanged, Undo
-description: "Read when a Visio add-in must react to changed cells, shapes, pages or opened documents (drop, paste, delete, Undo), writes cells in a handler, or batches work per user action."
+description: "Read when a Visio add-in must react to changed cells, shapes, pages or opened documents (drop, paste, delete, Undo), writes cells in a handler, follows added/deleted rows, or batches work per user action."
 ---
 
 # Visio cell change events
@@ -79,6 +79,15 @@ Measured 2026-10-28/29, Visio 2019 C2R x64, VSTO add-in (Debug), actions by COM,
   - Instances: `page.CreateSelection(visSelTypeByMaster, visSelModeSkipSub, master).GetIDs(out ids)` per page ([visio-scan-shapes](visio-scan-shapes.md)).
 - `SetFilterSRC` ranges are rectangles: `243, 0, 0, 243, 32767, 0, -1` = value column of every Prop row only; a `Label` change then fires nothing.
 - A cell written in `ShapeAdded` (drop, paste, duplicate) or `BeforeShapeDelete`, in the shape itself or in another shape: **same Undo step** as the user's action; Undo and Redo take it along. Same for cells of shapes on other pages written in `BeforePageDelete`: one Undo brings the page and the cells back, Redo deletes the page and writes them again.
+
+## Rows added or deleted
+
+Measured with Visio 2019 C2R x64 build 20625 (2026-12), document `EventList.AddAdvise(CellChanged)`, sink in an out-of-process script and the VSTO add-in, a `User` row added to the document sheet together with a shape cell in one undo scope (`AddNamedRow`, then `.Prompt` and value written), 4 runs.
+
+- `AddNamedRow` + writes: `CellChanged` for each cell (value and `.Prompt` first with `0`/`""`, then with what was written).
+- Undo: `CellChanged` for both cells of the row, `IsUndoingOrRedoing` true; `Name` and `FormulaU` readable, `ResultStr` throws `Unexpected end of file`. The row is gone afterwards.
+- Redo: the row comes back with its values; `CellChanged` for both cells after the shape cells, but reading them **in the event** threw in 3 of 4 runs (`FormulaU`: `An exception occurred`; in the add-in `ResultStr`: `COMException 0x86DB03EA` "Out of memory"). Read such cells after the action (`ExitScope`, idle), and catch `COMException` in the handler: an uncaught throw there may tear down state the handler keeps.
+- `DeleteRow` by COM: **no** event. Its Undo: one `CellChanged`, only for `.Prompt` (readable). So a handler cannot follow rows by events alone: ask the sheet (`CellExistsU`) when it matters.
 
 ## Writes in the handler and Undo
 
