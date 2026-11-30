@@ -1,6 +1,6 @@
 ---
 title: Visio cell change events - marker cell vs filtered CellChanged, Undo
-description: "Read when a Visio add-in must react to changed cells, shapes, pages or opened documents (drop, paste, delete, Undo), writes cells in a handler, follows added/deleted rows, or batches work per user action."
+description: "Read when a Visio add-in reacts to changed cells, shapes, pages or opened documents (drop, paste, delete, Undo, added/deleted rows), writes cells in a handler, or batches work per action."
 ---
 
 # Visio cell change events
