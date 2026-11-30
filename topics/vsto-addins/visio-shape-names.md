@@ -1,6 +1,6 @@
 ---
 title: Visio shape names of copies
-description: Read when Visio code compares Shape.Name/NameU, e.g. to find shapes of the same kind - the .<number> suffix of copies, when it is not the ID, names that lose it.
+description: Read when Visio code compares Shape.Name/NameU, e.g. to find shapes of the same kind - the .<number> suffix of copies, when it is not the ID, names that lose it; MASTERNAME().
 ---
 
 # Visio shape names of copies
@@ -21,6 +21,8 @@ static string BaseName(string name) => CopyNumber.Replace(name, "");   // "Relay
 | Copy + `Page.Paste()` to another page (name free there) | name kept: `Relay.3` gets ID 4, `Relay` stays `Relay` |
 
 ## Gotchas
+
+- `MASTERNAME(999)` in an instance gives the master's **local** name plus the master's shape name: `Relais Mechanik:Sheet.5` for a master with `NameU` `Relay Mech`, `Name` `Relais Mechanik`; `1033` and `1031` the same; `<no master>` without master (Visio 2019 build 20625, 2026-12). Not a key: put the name the code needs into a cell of the master.
 
 - **The suffix is not always the ID.** After a paste to another page it is the ID from the source page. Do not strip only `"." + shape.ID`.
 - Stripping `.<digits>` also cuts a name that ends in digits after a dot (`Fuse 1.5` -> `Fuse 1`). Visio treats such names the same way (row above).

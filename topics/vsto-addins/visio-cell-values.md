@@ -1,6 +1,6 @@
 ---
 title: Typed values in Visio ShapeSheet cells
-description: Read when Visio code writes or reads text, numbers, booleans or dates in ShapeSheet cells (empty cells, errors, new rows, master instances, lists, typed units, GUARD, read-only files, TextBkgnd).
+description: Read when Visio code writes or reads text, numbers, booleans or dates in ShapeSheet cells (empty cells, errors, new rows, master instances, lists (show the item of a stored key), typed units, GUARD, read-only files, TextBkgnd).
 ---
 
 # Typed values in Visio ShapeSheet cells
@@ -50,6 +50,8 @@ Measured with Visio 2019 C2R x64 build 20527, choices made in the Shape Data win
 - So the value follows the list: with `Format = TheDoc!User.MyList`, reorder `A;B` -> `B;A` turns the chosen `B` into `A`; an item inserted in front shifts it; a list too short gives `""`. No error. A shape copied to another document likely picks the item at that position of the target's list (_unverified_). If the list may change, store the text yourself (replace the `INDEX` formula by the text it shows, e.g. in a `CellChanged` handler) and convert existing ones before you rewrite the list.
 - Long lists are slow in the Shape Data window (build 20625, items of ~36 chars, list as a constant in `Format`): 50 / 500 / 5000 / 20000 items -> in-place combo appears after 115 / 58 / 810 / 11225 ms, choice + Enter written after 74 / 92 / 3647 / 45245 ms; the combo holds all items. `INDEX`/`LOOKUP` over 20000 items by COM: no measurable cost. Above a few hundred items use an own picker (search box) instead of a fixed list.
 - The editor is a drop-down list: the user cannot type or clear the value (`WM_SETTEXT ""`, posted Del, a text not in the list: nothing written; real keyboard Del: _unverified_). To let the user go back to "nothing", give the list an empty first item: `Format = ";"&TheDoc!User.MyList`; choosing it writes `INDEX(0,...)` = `""`.
+- A value that is no item (e.g. a key where the items read `key description`) shows as **empty** in the Shape Data window, and the combo opens on item 0; choosing the item already selected writes nothing (build 20625, 2026-12). To store a key and show its item: [Show the item of a stored key](#show-the-item-of-a-stored-key).
+- Through a `SETATREF` chain into another shape (`Prop.X = SETATREF(User.Y)`, `User.Y = SETATREF(User.L)`, `User.L = SETATREF(Other!User.Y)`, which again ends in its own `User.L`) the choice lands at the end of the chain: `Other`'s `User.L = INDEX(2,<shape name>!Prop.X.Format)` (build 20625, 2026-12).
 
 ## Variable list chosen by the user
 
@@ -57,8 +59,23 @@ Measured with Visio 2019 C2R x64 build 20527 (2026-11), two shapes selected, Sha
 
 - A choice or a typed value in a variable list (`Prop.X.Type = 4`) also writes the **position**: `INDEX(n,Prop.X.Format)`. With several shapes selected, every shape gets it; one Undo step each (Format change included).
 - To store a value that is not in the list (typed, or the current value, e.g. `""` when the list has no empty item), Visio **replaces `Format` by a constant** with the value appended: `TheDoc!User.MyList` -> `"a;b;c;"` after the first choice, `"a;b;c;;BU/WH"` after typing `BU/WH`. The shape then no longer follows the document list. Choices of items already in the list keep the formula (`Format = ";"&TheDoc!User.MyList`, value `""`).
+- The combo lists such a current value as an extra last item (items `a;b`, current value `x`: `a`, `b`, `x`; build 20625, 2026-12).
 - Fix in a `CellChanged` handler: replace the `INDEX` formula by its text first, then give `Format` its formula back (`FormulaU = ""` in a master instance to inherit again); same Undo step when written inside the event.
 - Number-like items show with the region's decimal separator (`1.5` as `1,5` in de-DE). Typing `1,5` stores the item `1.5`; a typed value not in the list stays as typed (`3,3`).
+
+## Show the item of a stored key
+
+Store a short key (an article number), offer `key description` items, show the item in the field. Measured with Visio 2019 C2R x64 build 20625 (2026-12), Shape Data window by window messages, VSTO add-in loaded.
+
+- Field = display formula, not `SETATREF`, `Type = 4`; `L` = `(";"&User.Items&";")`, items `;`-separated:
+  ```
+  IF(LEN(User.Key)=0,"",IFERROR(MID(L,FIND(";"&User.Key&" ",L)+1,FIND(";",L,FIND(";"&User.Key&" ",L)+1)-FIND(";"&User.Key&" ",L)-1),User.Key))
+  ```
+  Shows the item of the key, or the key itself if it has no item (a fixed list would show that as empty).
+- The combo selects the matching item and lists no extra item. A choice writes `INDEX(n,Prop.X.Format)` into the field itself: `Format` stays, nothing passes on. A typed value makes `Format` a constant with the value appended (above).
+- Write-through in the field's `CellChanged` handler (not when undoing): map the chosen text to its key (typed text: the key itself), write the key cell, then `FormulaU = ""` on the field and on `Format` if not inherited (a master instance inherits the master formulas again). Done by COM in one undo scope: one Undo takes it all back.
+- Gotcha: a key with a space that is the head of another key (`A` vs `A 7`) shows the other key's item.
+- Rejected: a `SETATREF` field showing the key in a variable list: each choice makes Visio append the key to `Format` (constant) and the combo shows the bare key as an extra item.
 
 ## Number-like list items and the region
 
