@@ -1,9 +1,9 @@
 ---
-title: WinForms dialogs in add-ins - DataGridView gotchas
-description: "Read when an add-in dialog edits values in a DataGridView: Esc closes the whole form (CancelButton), first focus on OK, AltGr characters lost, error icons that do not show, late check boxes."
+title: WinForms dialogs in add-ins - DataGridView and ListView gotchas
+description: "Read when an add-in dialog uses a DataGridView (Esc closes the form, first focus, AltGr, error icons, late check boxes) or a virtual ListView (selection lost before shown)."
 ---
 
-# WinForms dialogs in add-ins - DataGridView gotchas
+# WinForms dialogs in add-ins - DataGridView and ListView gotchas
 
 A WinForms dialog with OK/Cancel (`AcceptButton`, `CancelButton`) and an editable `DataGridView`.
 
@@ -62,3 +62,7 @@ Verified for `\` (`SendKeys` with German layout into a text cell not in edit mod
 - `EditMode = EditOnKeystroke` keeps F2 free for an own command (e.g. Rename); then start editing on double click with `grid.BeginEdit(true)` in `CellDoubleClick`.
 
 Verified with a VSTO add-in dialog in Visio Pro 2019 C2R x64, .NET Framework 4.8, keys and clicks posted by Win32 messages ([ribbon-ui-test](ribbon-ui-test.md)), 2026-10; AltGr by `SendKeys` (German keyboard layout), 2026-11. _Unverified:_ Esc from a real keyboard (posted `WM_KEYDOWN` takes the same path); the reentrancy exception (avoided, not provoked); the tooltip in an active dialog (not visible in the test, see ribbon-ui-test).
+
+## Virtual ListView: select in Load
+
+A `ListView` with `VirtualMode = true` filled in the form's constructor (`VirtualListSize`, then `SelectedIndices.Add(i)`, `EnsureVisible(i)`) showed its rows but nothing selected: the selection made before the control has its window is lost, no exception (.NET Framework 4.8, 2026-12-01). Fill and select in the form's `Load` event (`Load += (s, e) => Fill();`).
