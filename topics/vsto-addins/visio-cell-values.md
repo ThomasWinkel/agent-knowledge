@@ -74,6 +74,7 @@ Store a short key (an article number), offer `key description` items, show the i
   Shows the item of the key, or the key itself if it has no item (a fixed list would show that as empty).
 - The combo selects the matching item and lists no extra item. A choice writes `INDEX(n,Prop.X.Format)` into the field itself: `Format` stays, nothing passes on. A typed value makes `Format` a constant with the value appended (above).
 - Write-through in the field's `CellChanged` handler (not when undoing): map the chosen text to its key (typed text: the key itself), write the key cell, then `FormulaU = ""` on the field and on `Format` if not inherited (a master instance inherits the master formulas again). Done by COM in one undo scope: one Undo takes it all back.
+- Keys compared ignoring case: give the first `FIND` (the key search, all three times) the arguments `,1,TRUE`: `FIND(";"&User.Key&" ",L,1,TRUE)`; without them `FIND` is case-sensitive and a key typed `ab-1` shows bare instead of the item `AB-1 ...` (measured, same build).
 - Gotcha: a key with a space that is the head of another key (`A` vs `A 7`) shows the other key's item.
 - Rejected: a `SETATREF` field showing the key in a variable list: each choice makes Visio append the key to `Format` (constant) and the combo shows the bare key as an extra item.
 
