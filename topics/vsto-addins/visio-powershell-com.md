@@ -1,6 +1,6 @@
 ---
 title: Visio COM from PowerShell - gotchas
-description: Read when a PowerShell 5.1 script drives Visio by COM - pipeline-wrapped arguments hang Visio, COM collections unroll into items, typed arrays for DropMany/DrawPolyline, alias clashes.
+description: Read when a PowerShell 5.1 script drives Visio by COM - wrapped arguments hang Visio, collections unroll, typed arrays for DropMany, alias clashes, Quit returns before the file is free.
 ---
 
 # Visio COM from PowerShell
@@ -48,3 +48,18 @@ $m = [object[]](@($master) * $n); $xy = [double[]]::new(2 * $n); $ids = [int16[]
 ## Names of helper functions
 
 Built-in aliases beat functions of the same name: `r` (`Invoke-History`), `group` (`Group-Object`), `lp` (`Out-Printer`), `move` (`Move-Item`). Name helpers e.g. `ReadCell`, `ToLParam`, `MoveTo`.
+
+## Quit does not wait for the process
+
+`$app.Quit()` returns while the Visio process still holds the document it saved: it exited 0.8-2.5 s later (measured 2026-12-02 by `Process.WaitForExit`, invisible Visio, a 85 KB `.vsdx`). A second Visio that opened the file at once (`Documents.OpenEx`) refused it: `This file is open for modifications in another instance of Visio.` A Visio killed while the file was open (watchdog) left the lock file `~$$<name>.~vsdx` beside it; later runs got the same message until it was deleted (seen, not isolated).
+
+Note the new Visio process before `New-Object -ComObject Visio.InvisibleApp` (PIDs before and after), and after `Quit` wait for it before another Visio opens the file:
+
+```powershell
+$before = @(Get-Process VISIO -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+$app = New-Object -ComObject Visio.InvisibleApp
+$mine = @(Get-Process VISIO -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id })
+# ... work, save ...
+$app.Quit()
+foreach ($p in $mine) { if (-not $p.WaitForExit(20000)) { Stop-Process -Id $p.Id -Force } }
+```
