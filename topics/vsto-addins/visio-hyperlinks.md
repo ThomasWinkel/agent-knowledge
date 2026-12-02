@@ -24,7 +24,7 @@ Measured 2026-11, Visio 2019 C2R x64 (build 20527), COM from PowerShell (`Hyperl
 | unknown page (e.g. renamed) | nothing, no error | no link |
 | `Invisible` = 1 | `Follow()` by code still goes | **no link** |
 
-- Only the first hyperlink row of a shape reaches the PDF: a page link in row 2 after a (name-form) shape link in row 1 was missing; an invisible page link in row 1 + a shape link in row 2 gave none; three external links (URL, file, URL) gave only row 1.
+- One hyperlink row per shape reaches the PDF: **the row with `Default` = TRUE**. Set `Default` on the row that must reach the PDF. Without a default row it is not reliably the first row (build 20625, rows by `AddNamedRow`/`Hyperlinks.Add`, URLs): `a`,`b` -> `b`; `a`,`b`,`c` -> `b`; `Row_1`,`b`, `zzz`,`aaa`, `own`,`x` -> the first; with `Default` on any one of them, always that one. Also without default: a page link in row 2 after a (name-form) shape link in row 1 was missing; an invisible page link in row 1 + a shape link in row 2 gave none; three external links (URL, file, URL) gave row 1.
 - Link area in the PDF = the shape's own box: for a group its `Width` x `Height`; a sub-shape outside it (e.g. a text block beside a 5 x 5 mm symbol) gets no link area.
 - Formulas work in both cells: `Invisible = NOT(TheDoc!User.showLinks)` switches the PDF link on and off with a document cell; `SubAddress = User.target` with `User.target` = the cross-page formula below gave the same links.
 - Every link appeared twice in the PDF (two identical `/Link` annotations, same rect), with and without structure tags / document properties. Harmless in viewers.
@@ -42,7 +42,7 @@ Measured 2026-11, Visio 2019 C2R x64 (build 20625), `Document.ExportAsFixedForma
 | `https://host/ds.pdf#page=2` | as is | `/URI` as is, fragment kept |
 
 - A relative link in the PDF resolves against the PDF's own location in a viewer (_unverified_): ship PDF and documents in the same folder layout, or write absolute addresses before export.
-- Several links per shape: Visio keeps all rows (context menu: _unverified_), the PDF only row 1 (above). For several data sheets in a PDF use one shape per link.
+- Several links per shape: Visio keeps all rows (context menu: _unverified_), the PDF only the default row (above). For several data sheets in a PDF use one shape per link.
 
 ## Survive a page rename
 
