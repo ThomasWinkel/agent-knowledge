@@ -23,4 +23,5 @@ A `.vsdx` is an Open Packaging (ZIP) file of XML parts. Reading it directly need
 
 - [VSDX cell values vs COM results](cell-values.md) — Read when code turns a .vsdx <Cell V F U> into the text or value COM gives (ResultStr, FormulaU), or must tell empty, constant and inherited cells apart in the XML.
 - [VSDX package parts and master inheritance](package-and-inheritance.md) — Read when code finds pages, masters and top-level shapes in a .vsdx, or merges a shape's ShapeSheet rows with its master's rows as Visio does.
+- [Rewriting VSDX parts without Visio](rewrite-parts.md) — Read when code writes a changed copy of a saved .vsdx (edits cell values in document, page or master parts) without Visio, so that Visio opens it unchanged otherwise.
 <!-- END GENERATED CONTENTS -->
