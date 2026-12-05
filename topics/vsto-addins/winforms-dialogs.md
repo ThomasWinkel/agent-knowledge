@@ -1,6 +1,6 @@
 ---
 title: WinForms dialogs in add-ins - DataGridView, ListView and layout gotchas
-description: "Read when an add-in dialog uses a DataGridView (Esc, first focus, AltGr, error icons, late check boxes), a virtual ListView, or a layout built in code (shifted rows, cut buttons, columns)."
+description: "Read when an add-in dialog uses a DataGridView (Esc, focus, AltGr, error icons, check boxes), a virtual ListView, or a layout built in code (shifted rows, cut buttons, columns, scroll bars)."
 ---
 
 # WinForms dialogs in add-ins - DataGridView, ListView and layout gotchas
@@ -76,3 +76,16 @@ All seen in dialogs built in code (no designer) at 125 % scaling, no exception, 
 - `SplitContainer { SplitterDistance = 220 }` in the constructor, before docking gives it a size: the value is clamped to the tiny default size and the panels then grow in proportion, so panel 2 stayed one row high. Set `SplitterDistance` in the form's `Load` (e.g. `split.Height * 2 / 5`).
 - `ListView.AutoResizeColumns(ColumnContent)` in the constructor does nothing (no window yet): columns keep their header width, texts cut. Call it in `OnLoad`.
 - `DataGridView` header texts longer than the column are cut to one line: `ColumnHeadersHeightSizeMode = AutoSize` wraps them.
+- `ListView` columns fitted to the width (`list.ClientSizeChanged += (s, e) => Fit();`, `Fit` sets the column widths to sum up to `ClientSize.Width`): with more rows than fit, a horizontal scroll bar stayed although the columns fitted (read by Win32: client 363 px, columns 181 + 182, `WS_VSCROLL` and `WS_HSCROLL` set; Visio-hosted dialog, comctl32 v6). Not reproduced in a plain PowerShell form (also with visual styles). Fix: fit after the current message, coalesced:
+
+  ```csharp
+  private bool fitPending;
+  private void FitLater()
+  {
+      if (fitPending || !IsHandleCreated) return;
+      fitPending = true;
+      BeginInvoke(new Action(() => { fitPending = false; if (!IsDisposed) Fit(); }));
+  }
+  ```
+
+  Call `FitLater()` from `ClientSizeChanged` and after `EndUpdate()` of a refill. A vertical scroll bar that is still to come: if the last item's `GetItemRect(...).Bottom > ClientSize.Height` and `GetWindowLong(handle, GWL_STYLE)` lacks `WS_VSCROLL` (0x00200000), subtract `SystemInformation.VerticalScrollBarWidth`.
