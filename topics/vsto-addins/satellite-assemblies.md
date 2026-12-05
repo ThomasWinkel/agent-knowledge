@@ -25,4 +25,8 @@ rm.GetString("Hello", new CultureInfo("fr"));    // neutral Texts.resx
 - Base name = `<RootNamespace>.<folder path>.<file name without .resx>`.
 - Pass the culture to each lookup. The thread's `CurrentUICulture` can differ from the Office UI language. Seen once: Visio `Application.Language` = 1033 (en-US), thread `CurrentUICulture` = en-GB (Windows display language).
 
+## Keys that differ only in case
+
+Resource names are case-insensitive when compiled: `.resx` keys `Part List` and `Part list` (text as key) give `warning MSB3568: Duplicate resource name "Part list" is not allowed, ignored.` The later entry is dropped; a lookup of it finds nothing in that language and falls back to the neutral text (English shown in the German UI). Nothing fails at runtime. Use one spelling per text, or a context suffix in the key; treat MSB3568 as an error (seen 2026-12-05, SDK net48 project, 4 pairs).
+
 Verified 2026-10: Visio 2019 C2R x64, VS 2026 (MSBuild 18), WiX 7. Other Office apps not tested; the mechanism is the same.

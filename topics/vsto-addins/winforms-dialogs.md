@@ -1,9 +1,9 @@
 ---
-title: WinForms dialogs in add-ins - DataGridView and ListView gotchas
-description: "Read when an add-in dialog uses a DataGridView (Esc closes the form, first focus, AltGr, error icons, late check boxes) or a virtual ListView (selection lost before shown)."
+title: WinForms dialogs in add-ins - DataGridView, ListView and layout gotchas
+description: "Read when an add-in dialog uses a DataGridView (Esc, first focus, AltGr, error icons, late check boxes), a virtual ListView, or a layout built in code (shifted rows, cut buttons, columns)."
 ---
 
-# WinForms dialogs in add-ins - DataGridView and ListView gotchas
+# WinForms dialogs in add-ins - DataGridView, ListView and layout gotchas
 
 A WinForms dialog with OK/Cancel (`AcceptButton`, `CancelButton`) and an editable `DataGridView`.
 
@@ -66,3 +66,13 @@ Verified with a VSTO add-in dialog in Visio Pro 2019 C2R x64, .NET Framework 4.8
 ## Virtual ListView: select in Load
 
 A `ListView` with `VirtualMode = true` filled in the form's constructor (`VirtualListSize`, then `SelectedIndices.Add(i)`, `EnsureVisible(i)`) showed its rows but nothing selected: the selection made before the control has its window is lost, no exception (.NET Framework 4.8, 2026-12-01). Fill and select in the form's `Load` event (`Load += (s, e) => Fill();`).
+
+## Layout built in code: shifted rows, cut controls
+
+All seen in dialogs built in code (no designer) at 125 % scaling, no exception, found only by screenshot (.NET Framework 4.8, 2026-12-05):
+
+- `TableLayoutPanel`: `Controls.Add(intro, 0, 0)` does not raise `RowCount`. The next `Controls.Add(label, 0, layout.RowCount)` lands in the same cell; the panel moves it to the next free cell and every later row shifts (labels next to the wrong boxes). After a control at an explicit row, `layout.RowCount++`.
+- A right-to-left `FlowLayoutPanel` of buttons (`WrapContents = false`) in a narrow cell (a percent column) is cut off on the left: the first buttons are invisible. Give the button row the full width: own `TableLayoutPanel` (`ColumnStyle` percent 100 for a count label, auto size for the buttons) spanning all columns.
+- `SplitContainer { SplitterDistance = 220 }` in the constructor, before docking gives it a size: the value is clamped to the tiny default size and the panels then grow in proportion, so panel 2 stayed one row high. Set `SplitterDistance` in the form's `Load` (e.g. `split.Height * 2 / 5`).
+- `ListView.AutoResizeColumns(ColumnContent)` in the constructor does nothing (no window yet): columns keep their header width, texts cut. Call it in `OnLoad`.
+- `DataGridView` header texts longer than the column are cut to one line: `ColumnHeadersHeightSizeMode = AutoSize` wraps them.
