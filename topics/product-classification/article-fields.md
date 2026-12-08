@@ -13,7 +13,7 @@ Every party has its own number for the same item; standards keep them apart by t
 
 | Number | BMEcat 2005 | ECLASS | EPLAN 2026 | Others |
 |---|---|---|---|---|
-| Buyer's own (company, ERP) | `BUYER_PID` "Artikelnummer des einkaufenden Unternehmens" (optional, several by `type`) | - | `ERP / PDM numbers` / "ERP- / PDM-Nummern" (up to 10, each unique; before 2026 one `ERP number`); EPLAN's own key is `Part number` / "Artikelnummer" (+ `Variant`) | SAP material number; Odoo "Internal Reference"; electronics: internal/customer part number (IPN/CPN) |
+| Buyer's own (company, ERP) | `BUYER_PID` "Artikelnummer des einkaufenden Unternehmens" (optional, several by `type`) | - | `ERP / PDM numbers` / "ERP- / PDM-Nummern" (up to 10, each unique; before 2026 one `ERP number`); EPLAN's own key is `Part number` / "Artikelnummer" (+ `Variant`) | ERP fields per system: [item-master](../erp-data-model/item-master.md); electronics: internal/customer part number (IPN/CPN) |
 | Manufacturer's | `MANUFACTURER_PID` "Artikelnummer des Herstellers" (optional, 50) | AAO676 "product article number of manufacturer" / "Herstellerartikelnummer" | not on the Properties tab; API lists a part property `Order number` (whose: unverified) | maker pages: Siemens "Article number" / "Artikelnummer" (old MLFB "order number"), Phoenix Contact "Item number" / "Artikelnummer"; distributors: Mouser "Manufacturer Part Number", RS "Mfr. Part No." |
 | Supplier's | `SUPPLIER_PID` "Artikelnummer des Lieferanten" (mandatory; decisive for ordering) | AAO736 "Lieferanten-Artikelnummer"; CAx guide: CAx tools use manufacturer properties only | `Supplier` / "Lieferant" | RS "RS Stock No.", Mouser part number |
 | International | `INTERNATIONAL_PID` "Internationale Artikelnummer (z.B. EAN)", standard in attribute `type` (replaces `EAN`) | AAO663 "GTIN" | `Barcode numbers` + `Barcode type` (e.g. `EAN / GTIN`), Prices tab | - |
@@ -32,9 +32,9 @@ Every party has its own number for the same item; standards keep them apart by t
 
 ## Readings
 
-- The item itself: German everywhere "Artikel" (BMEcat text, ECLASS names, EPLAN). English differs: EPLAN "part", BMEcat 2005 element `PRODUCT` (1.2: `ARTICLE`), ECLASS "product", Siemens "article", ERP "item"/"material"/"product".
+- The item itself: German "Artikel" in BMEcat text, ECLASS names, EPLAN (and the ERPs Business Central, ERPNext; SAP says "Material", Odoo "Produkt": [terms-de-en](../erp-data-model/terms-de-en.md)). English differs: EPLAN "part", BMEcat 2005 element `PRODUCT` (1.2: `ARTICLE`), ECLASS "product", Siemens "article", ERP "item"/"material"/"product".
 - "Designation" in English sources means a short name (EPLAN Designation 1-3, ECLASS AAW338), not an IEC 81346 reference designation.
-- Unit: a CAD/BOM quantity unit (EPLAN) is not the BMEcat order unit (packaging).
+- Unit: a CAD/BOM quantity unit (EPLAN) is not the BMEcat order unit (packaging). In an ERP the first maps to the base unit, the second to the purchase unit (fields: [item-master](../erp-data-model/item-master.md)).
 
 ## Sources
 

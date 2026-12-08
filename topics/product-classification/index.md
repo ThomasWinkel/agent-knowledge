@@ -16,6 +16,7 @@ Standards that give product data (parts, articles) a shared meaning: a dictionar
 - CAE tools: ECLASS Advanced in BMEcat 2005.1 is the agreed import format (ECLASS CAx expert group with Eplan, Zuken, Aucotec, WSCAD, ...); EPLAN's own format is a de facto second; ETIM import in CAE tools not found: [cae-tools](cae-tools.md).
 - Basic fields (own/maker/supplier number, type, short text, unit, accessory, data sheet) are named by owner in BMEcat and ECLASS ("Herstellerartikelnummer", "Lieferanten-Artikelnummer"); names per source: [article-fields](article-fields.md).
 - Without a license, a tool can still reuse the concepts (property dictionary, language-independent IDs, units, value lists, class -> property set, repeating blocks): [own-data-model](own-data-model.md).
+- How ERP systems store items (tables, field types, enums, German/English terms): [erp-data-model](../erp-data-model/index.md).
 
 <!-- BEGIN GENERATED CONTENTS: do not edit, run `python .knowledge-base/manage.py index` -->
 ## Contents

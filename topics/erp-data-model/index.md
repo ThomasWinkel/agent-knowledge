@@ -18,7 +18,7 @@ How common ERP systems store items, units, partners, BOMs, orders and stock: tec
 - Costing methods: FIFO, LIFO, average/moving average, standard everywhere; BC adds Specific, D365 date variants: [enums](enums.md#costing--valuation-method).
 - German words differ by system: Artikel (BC, ERPNext) / Material (SAP) / Produkt (Odoo); Kreditor/Debitor (BC, SAP, accounting) vs Lieferant/Kunde (Odoo, ERPNext): [terms-de-en](terms-de-en.md).
 - For exchange use international code lists (UN/ECE Rec 20 units, ISO 4217, ISO 3166, Incoterms 2020) next to own codes: [neutral-model](neutral-model.md).
-- Item number kinds (own, maker, supplier, GTIN) and catalog standards: [product-classification](../product-classification/index.md).
+- Whose number is whose (own, maker, supplier, GTIN), maker data standards (BMEcat, ECLASS, ETIM) and properties/classes: [product-classification](../product-classification/index.md); this topic holds only the ERP side.
 
 <!-- BEGIN GENERATED CONTENTS: do not edit, run `python .knowledge-base/manage.py index` -->
 ## Contents

@@ -5,7 +5,7 @@ description: Read when designing own item/partner/BOM tables that should map to 
 
 # Neutral ERP-ready data model
 
-What a tool outside the ERP (CAD, PLM, a configurator) should hold so its items, BOMs and partners map to any ERP. Design rules are the agent's synthesis from [entities](entities.md), [item-master](item-master.md) and [enums](enums.md), not a standard.
+What a tool outside the ERP (CAD, PLM, a configurator) should hold so its items, BOMs and partners map to any ERP. Design rules are the agent's synthesis from [entities](entities.md), [item-master](item-master.md) and [enums](enums.md), not a standard. Properties and classes (property dictionary, value lists, ECLASS/ETIM mapping): [own-data-model](../product-classification/own-data-model.md).
 
 ## Code lists
 
@@ -18,8 +18,8 @@ Use international code lists for values that cross system borders; ERPs keep own
 
 ## Design rules
 
-- Two keys: internal immutable ID + user-visible unique item number (uppercase code, <= 18-20 characters to fit SAP classic `MATNR` CHAR 18 and BC `No.` Code[20]).
-- Short text <= 40 characters if SAP may receive it (MAKTX length CHAR 40: unverified; the ECLASS-BMEcat guideline asks unique first 40 for SAP), long text separate. Texts per language in a child table, not in columns.
+- Two keys: internal immutable ID + user-visible unique item number (uppercase code, <= 18-20 characters to fit SAP classic `MATNR` CHAR 18 and BC `No.` Code[20]). On the CAE side the ERP number is a field of its own (EPLAN `ERP / PDM numbers`: [article-fields](../product-classification/article-fields.md)).
+- Short text up to 80 characters, unique in the first 40 if SAP may receive it (ECLASS-BMEcat guideline, see [article-fields](../product-classification/article-fields.md)), long text separate. Texts per language in a child table, not in columns.
 - One base unit per item; other units as factor rows (unit, factor to base). Quantities as decimals in the base unit. Store a Rec 20 code next to own unit codes.
 - Item kind as a small enum that every ERP can take: `stock`, `non-stock`, `service` (BC Inventory / Non-Inventory / Service; Odoo goods with or without `is_storable`, service; ERPNext `is_stock_item`). Keep "make or buy" (procurement) as a separate field, not in the kind.
 - Numbers of other parties in a child table keyed by party and kind (own, maker, vendor, customer, barcode): mirrors BC `Item Reference` and ERPNext `Item Supplier` / `Item Manufacturer`. Maker + maker part number is the pair a CAD tool needs; most ERPs hold it, BC only via references.
