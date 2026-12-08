@@ -18,6 +18,7 @@ How common ERP systems store items, units, partners, BOMs, orders and stock: tec
 - Costing methods: FIFO, LIFO, average/moving average, standard everywhere; BC adds Specific, D365 date variants: [enums](enums.md#costing--valuation-method).
 - German words differ by system: Artikel (BC, ERPNext) / Material (SAP) / Produkt (Odoo); Kreditor/Debitor (BC, SAP, accounting) vs Lieferant/Kunde (Odoo, ERPNext): [terms-de-en](terms-de-en.md).
 - For exchange use international code lists (UN/ECE Rec 20 units, ISO 4217, ISO 3166, Incoterms 2020) next to own codes: [neutral-model](neutral-model.md).
+- Technical properties (ECLASS/ETIM-like): SAP classification (classes + characteristics), BC/D365 attributes per category, Odoo properties per category (JSON), ERPNext only variant attributes; units only in SAP and D365, no field for an IRDI: [properties](properties.md).
 - Whose number is whose (own, maker, supplier, GTIN), maker data standards (BMEcat, ECLASS, ETIM) and properties/classes: [product-classification](../product-classification/index.md); this topic holds only the ERP side.
 
 <!-- BEGIN GENERATED CONTENTS: do not edit, run `python .knowledge-base/manage.py index` -->
@@ -27,5 +28,6 @@ How common ERP systems store items, units, partners, BOMs, orders and stock: tec
 - [ERP enums and value lists](enums.md) — Read when defining choice fields that should map to ERP systems - item type, procurement, costing method, lot/serial tracking, planning, BOM type and status, document types and states, partner blocks.
 - [ERP item master fields](item-master.md) — Read when choosing the fields, data types and lengths of an item/material/product table that should map to ERP systems - SAP MARA, BC Item, Odoo product, ERPNext Item compared.
 - [Neutral ERP-ready data model](neutral-model.md) — Read when designing own item/partner/BOM tables that should map to any ERP - shared code lists (UN/ECE Rec 20 units, ISO currency/country, Incoterms) and design rules.
+- [ERP property systems (classes, characteristics, attributes)](properties.md) — Read when technical item properties (ECLASS/ETIM-like) should go into or come from an ERP - SAP classification, BC item attributes, D365 attributes, Odoo properties, ERPNext variant attributes; types, units, storage.
 - [ERP terms German - English](terms-de-en.md) — Read when naming ERP concepts in German and English UI or docs - Artikel/Material/Produkt, Kreditor/Lieferant, Debitor/Kunde, Stückliste, Mengeneinheit, Charge, document names; which system says what.
 <!-- END GENERATED CONTENTS -->
