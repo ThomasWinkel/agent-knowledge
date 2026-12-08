@@ -39,7 +39,7 @@ The fields every ERP item table has, with technical name and type per system. Ty
 
 - Keys: SAP and BC use the own item number as primary key (code, uppercase, fixed max length). Odoo and ERPNext use an internal id/name; the user-visible number (`default_code`) need not be unique in Odoo. A model meant to map to all should keep a stable internal ID and a separate, unique item number.
 - Maker part number is optional and thin in most cores: BC's `Manufacturer` table has only `Code` + `Name`; Odoo has no field. SAP and ERPNext have it.
-- Number lengths: SAP 18 (classic), BC 20, BC vendor item no. 50, SAP maker part no. 40. An exchange format should not assume longer own numbers than 18-20 characters.
+- Number lengths: SAP 18 (classic), BC 20, BC vendor item no. 50, SAP maker part no. 40. An exchange format should not assume longer own numbers than 18-20 characters. Maker numbers from BMEcat (`MANUFACTURER_PID`, 50) may not fit SAP `MFRPN` (40).
 - Stock vs non-stock is a flag or a type in every system ([enums](enums.md#item-type)); services are items too.
 - Many values are per site/company (procurement, lead time, cost): SAP MARC/MBEW, D365 released product, ERPNext `Item Default`.
 

@@ -5,7 +5,7 @@ description: Read when designing an own, extensible parts/article table that sho
 
 # Concepts for an own parts data model
 
-Ideas both standards share ([eclass](eclass.md), [etim](etim.md)); reusing a concept is not reusing their content. Agent's synthesis, not a measured recipe.
+Ideas both standards share ([eclass](eclass.md), [etim](etim.md)); reusing a concept is not reusing their content. Agent's synthesis, not a measured recipe. Keys, units, BOM and partners for a model that maps to ERP systems: [neutral-model](../erp-data-model/neutral-model.md).
 
 - Property dictionary instead of free columns: each property defined once with a stable ID, a name per language, definition, data type, unit, optional value list. Part rows hold values keyed by property ID.
 - The ID never changes; names are translated. So column headers, UI and exports can switch language without touching data.
