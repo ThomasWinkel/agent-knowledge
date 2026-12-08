@@ -9,6 +9,7 @@ Shared knowledge for AI agents: internal processes, private APIs, conventions an
 ## Topics
 
 - [.NET Framework](topics/dotnet-framework/index.md) — .NET Framework 4.x (net48) runtime: where its classes behave differently from modern .NET or from the docs - gotchas and workarounds.
+- [ERP data model](topics/erp-data-model/index.md) — Common structure of ERP systems (SAP, Business Central, D365 F&O, Odoo, ERPNext): core tables, item master fields, enums, EN/DE names, neutral code lists.
 - [IEC 81346 reference designation](topics/iec-81346/index.md) — IEC 81346 reference designations (device tags) for schematics: aspects and syntax, letter-code classification, how EPLAN implements it.
 - [Product classification](topics/product-classification/index.md) — Product master data standards for parts/article data: ECLASS, ETIM, BMEcat - structure, licenses, which CAE tools import what, concepts for an own parts data model.
 - [Technical diagram kinds](topics/technical-diagrams/index.md) — Kinds of technical schematics (electric, fluid power, process/P&ID, layout): standards, minimum content, line and port conventions, how CAE tools group them and link one device across diagrams.
