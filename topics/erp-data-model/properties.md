@@ -1,6 +1,6 @@
 ---
 title: ERP property systems (classes, characteristics, attributes)
-description: Read when technical item properties (ECLASS/ETIM-like) should go into or come from an ERP - SAP classification, BC item attributes, D365 attributes, Odoo properties, ERPNext variant attributes; types, units, storage.
+description: Read when technical item properties (ECLASS/ETIM-like) go into or come from an ERP - SAP classification, BC/D365 attributes, Odoo properties, ERPNext; types, units, storage.
 ---
 
 # ERP property systems
