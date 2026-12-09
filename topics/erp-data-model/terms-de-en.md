@@ -19,7 +19,7 @@ German UI words differ per system, and the same English word maps to several Ger
 | Conversion factor | conversion factor | Umrechnungsfaktor (ERPNext) |
 | Vendor / supplier | SAP vendor (S/4HANA: supplier); BC vendor; Odoo vendor; ERPNext supplier | BC "Kreditor" (Kreditorenkarte); Odoo, ERPNext "Lieferant"; SAP/accounting "Kreditor" (Kreditorenstammsatz) |
 | Customer | customer | BC (docs) "Debitor"; Odoo, ERPNext "Kunde"; accounting "Debitor" (Debitorenstammsatz) |
-| Vendor's item number | Vendor Item No.; Vendor Product Code; Supplier Part Number | BC (docs) list "Item Vendor Catalog" = "Artikel-Lieferantenkatalog"; Odoo "Produktcode des Lieferanten"; ERPNext "Lieferanten-Artikelnummer" |
+| Vendor's item number | SAP Material Number Used by Vendor (`EINA-IDNLF`, info record); BC Vendor Item No.; Odoo Vendor Product Code; ERPNext Supplier Part Number | SAP "Materialnummer beim Lieferanten", "Lieferantenmaterialnummer" (KBA 2302619, 2325963 keywords); BC (docs) list "Item Vendor Catalog" = "Artikel-Lieferantenkatalog"; Odoo "Produktcode des Lieferanten"; ERPNext "Lieferanten-Artikelnummer" |
 | Manufacturer part number | Manufacturer Part Number (MPN) | ERPNext "Herstellernummer" |
 | Manufacturer | manufacturer | Hersteller |
 | Bill of materials | BOM; BC production BOM / assembly BOM | "Stückliste"; BC "Fertigungsstückliste" (also "Produktionsstückliste"), "Montagestückliste"; Odoo kit "Bausatz"; phantom BOM "Phantomstückliste" |
