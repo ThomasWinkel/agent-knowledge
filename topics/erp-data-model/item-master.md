@@ -11,7 +11,7 @@ The fields every ERP item table has, with technical name and type per system. Ty
 
 | Field | SAP MARA | BC table 27 `Item` | Odoo 18 `product.template` | ERPNext `Item` |
 |---|---|---|---|---|
-| Own item number (key) | `MATNR` Material Number, CHAR 18 (S/4HANA: 40, unverified) | `No.` Code[20]; `No. 2` Code[20] | `default_code` "Internal Reference" Char (not unique; key is `id`) | `item_code` Data, name of the record |
+| Own item number (key) | `MATNR` Material Number, CHAR 18 (S/4HANA: up to 40 when the extension is on; numeric-only stay 18) | `No.` Code[20]; `No. 2` Code[20] | `default_code` "Internal Reference" Char (not unique; key is `id`) | `item_code` Data, name of the record |
 | Short text | `MAKT-MAKTX` (per language) | `Description` Text[100], `Description 2` Text[50], `Search Description` Code[100] | `name` Char, translated | `item_name` Data |
 | Long text | long text object | Extended Text | `description`, `description_sale`, `description_purchase` | `description` Text Editor |
 | Item type | `MTART` CHAR 4 -> T134 | `Type` Enum "Item Type" | `type` Selection; `is_storable` Boolean | `is_stock_item` Check; `is_fixed_asset` Check |
@@ -39,7 +39,7 @@ The fields every ERP item table has, with technical name and type per system. Ty
 
 - Keys: SAP and BC use the own item number as primary key (code, uppercase, fixed max length). Odoo and ERPNext use an internal id/name; the user-visible number (`default_code`) need not be unique in Odoo. A model meant to map to all should keep a stable internal ID and a separate, unique item number.
 - Maker part number is optional and thin in most cores: BC's `Manufacturer` table has only `Code` + `Name`; Odoo has no field. SAP and ERPNext have it.
-- Number lengths: SAP 18 (classic), BC 20, BC vendor item no. 50, SAP maker part no. 40. An exchange format should not assume longer own numbers than 18-20 characters. Maker numbers from BMEcat (`MANUFACTURER_PID`, 50) may not fit SAP `MFRPN` (40).
+- Number lengths: SAP 18 (classic), S/4HANA up to 40 with the material number field length extension (SAP Note 2267140 "S4TWL - Material Number Field Length Extension", per SAP Community; length set in "Define Output Format of Material Numbers", never reduced later; some BAPIs keep 18, `MATNR_LONG` for interfaces), BC 20, BC vendor item no. 50, SAP maker part no. 40 (`MFRPN`; lowercase becomes uppercase: KBA 2021171). An exchange format should accept own numbers up to 40 characters and not block longer ones. Maker numbers from BMEcat (`MANUFACTURER_PID`, 50) may not fit SAP `MFRPN` (40).
 - Stock vs non-stock is a flag or a type in every system ([enums](enums.md#item-type)); services are items too.
 - Many values are per site/company (procurement, lead time, cost): SAP MARC/MBEW, D365 released product, ERPNext `Item Default`.
 
