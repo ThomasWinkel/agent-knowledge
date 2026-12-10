@@ -1,6 +1,6 @@
 ---
 title: Excel data validation by COM
-description: Read when code adds Excel data validation (drop-down lists, custom formulas) by COM - list separator by region, 255-character limit that breaks the file, booleans, case.
+description: Read when code adds Excel data validation (drop-down lists, custom formulas) by COM - list separator by region, 255-character limit, booleans, case, list from a table column or hidden sheet.
 ---
 
 # Excel data validation by COM
@@ -23,7 +23,7 @@ if (items.Length <= 255)
 - **A typed list over 255 characters (items plus separators) is accepted by `Validation.Add` and kept in memory, but the saved file no longer opens**: `Workbooks.Open` fails with `Unable to get the Open property of the Workbooks class`, also with `CorruptLoad`. 255 reopened fine. Check the length before `Add`; longer lists need a cell range as source (`=Lists!$A$1:$A$300`).
 - The saved file stores a typed list with `,` whatever the region: `Add(..., "TRUE;FALSE")` with `;` region settings wrote `<formula1>"TRUE,FALSE"</formula1>` into the sheet XML. So a workbook or template made in one region keeps its items in another _(opening in a `,` region: unverified)_.
 - An item cannot contain the list separator. Kept literally: spaces inside, `"` (item `"q"` accepts `"q"`, not `q`), `,` when the separator is `;`. An item with leading/trailing spaces (` a `) accepted neither `a` nor ` a `: leave such lists without validation.
-- Text items match case-sensitive: list `Abc` rejects `abc` and `ABC`.
+- Case: a typed list matches case-sensitive (list `Abc` rejects `abc` and `ABC`); a list from a cell range ignores case (range `USD` accepts `usd` and `Usd`).
 - The cell value is parsed before the check, like a typed entry: list `1;2;3` in a General cell holds `2` as a number, in a `@` cell as text; both pass.
 - Booleans: list `TRUE;FALSE` in a General cell: typed `TRUE`/`true` -> `bool`, passes; in a `@` cell `TRUE` stays text and passes, `true` fails. `WAHR` is text in an English-UI Excel and fails. List from a range of two `bool` cells (`=Lists!$A$1:$A$2`): typed `TRUE` passes as `bool`; the drop-down shows the UI language's words. Custom `=ISLOGICAL(<cell>)` passes only `bool` (no drop-down). Same in every UI language, with drop-down: `@` cells + list `TRUE;FALSE` (text; Visio turns it into a real Boolean on link: [visio-data-linking](visio-data-linking.md)).
 - Any number: `xlValidateDecimal`, `xlBetween`, `"-1E+307"`, `"1E+307"` (no decimal sign: works in every region). Rejects text.
@@ -32,4 +32,18 @@ if (items.Length <= 255)
 - Alert style `xlValidAlertWarning`/`Information` still show a message on a wrong value; `ShowError = false` shows none.
 - Validation does not stop paste; a value set by code is not checked.
 
-Verified with Excel 2019 C2R x64 (version 16.0, UI language 1033, German region settings), by COM from PowerShell (2026-10), values set with `Range.FormulaLocal` like a typed entry; number and date rules by C# (embedded PIA, thread culture `de-DE` and `en-US`), values set with `Value2`. _Unverified:_ a pick from the drop-down stores the same as typing; a German-UI Excel (`WAHR`, local function names).
+## List from a table column or a hidden sheet
+
+```csharp
+// "=Table1[Name]" as Formula1 throws 0x800A03EC: go through a defined name.
+workbook.Names.Add("MyList", "=Table1[Name]");
+range.Validation.Add(Excel.XlDVType.xlValidateList, Excel.XlDVAlertStyle.xlValidAlertStop,
+    Excel.XlFormatConditionOperator.xlBetween, "=MyList");
+```
+
+- The name grows with the table (`ListRows.Add()`, a value written right below it) and follows a table rename (`RefersTo` becomes `=Renamed[Name]`).
+- `=INDIRECT("Table1[Name]")` is accepted too, but after a table rename the list silently rejects every value.
+- A source range on a hidden or very hidden sheet (`Visible = xlSheetVeryHidden`, not offered by Unhide) works: lists can be kept out of the user's sight.
+- A list of only some rows of a table (e.g. the values of one key) needs `FILTER` (Excel 2021 / Microsoft 365). Excel 2019 lacks it, also as Click-to-Run with current builds: `Range.Formula = "=FILTER(...)"` (and `SORT`) throws `0x800A03EC` instead of giving `#NAME?`; `TEXTJOIN` works. Without it: copy each list into its own range and point the validation there.
+
+Verified with Excel 2019 C2R x64 (version 16.0, UI language 1033, German region settings), by COM from PowerShell (2026-10; list sources, range case and `FILTER`: build 16.0.20625, 2026-12), values set with `Range.FormulaLocal` like a typed entry; number and date rules by C# (embedded PIA, thread culture `de-DE` and `en-US`), values set with `Value2`. _Unverified:_ a pick from the drop-down stores the same as typing; a German-UI Excel (`WAHR`, local function names).
