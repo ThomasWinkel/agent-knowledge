@@ -63,7 +63,7 @@ Measured: Visio opens the patched stencil and reports the patched IDs; a drop of
 
 ## Order of writes
 
-- A formula referring to a row that does not exist yet fails with `#NAME?` (COM exception). Add rows in dependency order (settings before the cells that read them).
+- A formula referring to a row that does not exist yet fails with `#NAME?` (COM exception), also by `FormulaForceU`; the cell keeps its old value, and adding the row later does not repair it: write the formula again. Add rows in dependency order (settings before the cells that read them). Measured Visio 2019 build 20625.
 - `SETF(GETREF(cell),"="&other)` runs at once: if `other` is empty when written, it writes an empty formula into `cell` and the default formula is gone. Provide the source first (e.g. the document cell `other` reads).
 - `LockTextEdit = 1` also blocks code: `Shape.Text` and `Characters.AddCustomFieldU` throw `Requested operation is presently disabled.` Write the text first or unlock around the write.
 - `Characters.AddCustomFieldU(formula, 0)` with a reference to a missing cell throws `#NAME?`.
