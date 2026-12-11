@@ -9,6 +9,8 @@ description: Read when a VSTO add-in calls the add-in of another Office instance
 
 Another process gets it by `app.COMAddIns.Item("<registry key name>").Object` (= what `RequestComAddInAutomationService` returns; without the override: `null`).
 
+Test scripts: an Excel started by COM (`New-Object -ComObject Excel.Application`, hidden) gave the object after `$excel.COMAddIns.Item("<registry key name>").Connect = $true` (Excel 2019, 2026-12); calls run on Excel's UI thread, so the add-in's Excel code works as from its ribbon. The script waits for each call.
+
 ```csharp
 [ComVisible(true), InterfaceType(ComInterfaceType.InterfaceIsDual), Guid("<new GUID>")]
 public interface IMyAddInApi { string Snapshot(string path); }

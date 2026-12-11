@@ -1,6 +1,6 @@
 ---
 title: Excel data validation by COM
-description: Read when code adds Excel data validation (drop-down lists, custom formulas) by COM - list separator by region, 255-character limit, booleans, case, list from a table column or hidden sheet.
+description: Read when code adds Excel data validation (drop-downs, custom formulas) or duplicate marks by COM - list separator, 255-char limit, booleans, case, list from a table column, crash.
 ---
 
 # Excel data validation by COM
@@ -45,5 +45,26 @@ range.Validation.Add(Excel.XlDVType.xlValidateList, Excel.XlDVAlertStyle.xlValid
 - `=INDIRECT("Table1[Name]")` is accepted too, but after a table rename the list silently rejects every value.
 - A source range on a hidden or very hidden sheet (`Visible = xlSheetVeryHidden`, not offered by Unhide) works: lists can be kept out of the user's sight.
 - A list of only some rows of a table (e.g. the values of one key) needs `FILTER` (Excel 2021 / Microsoft 365). Excel 2019 lacks it, also as Click-to-Run with current builds: `Range.Formula = "=FILTER(...)"` (and `SORT`) throws `0x800A03EC` instead of giving `#NAME?`; `TEXTJOIN` works. Without it: copy each list into its own range and point the validation there.
+
+## Mark duplicates
+
+```csharp
+// Replace an older rule first: a second run would add a second one.
+for (var i = range.FormatConditions.Count; i >= 1; i--)
+{
+    dynamic old = range.FormatConditions.Item(i);
+    if ((int)old.Type == (int)Excel.XlFormatConditionType.xlUniqueValues)   // unique or duplicate rule
+        old.Delete();
+}
+var rule = (Excel.UniqueValues)range.FormatConditions.AddUniqueValues();
+rule.DupeUnique = Excel.XlDupeUnique.xlDuplicate;
+rule.Interior.Color = 0xCEC7FF;   // BGR: Excel's preset light red fill
+rule.Font.Color = 0x06009C;       // dark red text
+```
+
+- Excel's built-in rule needs no formula, so no relative reference to get right by COM (a `COUNTIF` rule's relative references are read from the active cell _(unverified)_). On a table column it grows with the table. It ignores case (`x` and `X` are marked).
+- **Reading `DupeUnique` of an existing rule crashed Excel** (`0xc0000005` in `EXCEL.EXE`), with a typed cast to `UniqueValues` and late bound alike, in the second run over a table column that also had data validation; the same calls alone in PowerShell worked. Tell the rule by `Type` only.
+- A typed cast of any `FormatConditions.Item(i)` to `UniqueValues` succeeds: not a type test.
+- Cost: 10,000-row table, rule on the key column: 100 single-cell writes by COM 5.7-5.9 s, without the rule 0.3-0.4 s (about 55 ms more per write, i.e. per typed entry); one array write of 10,000 values 0.12 s.
 
 Verified with Excel 2019 C2R x64 (version 16.0, UI language 1033, German region settings), by COM from PowerShell (2026-10; list sources, range case and `FILTER`: build 16.0.20625, 2026-12), values set with `Range.FormulaLocal` like a typed entry; number and date rules by C# (embedded PIA, thread culture `de-DE` and `en-US`), values set with `Value2`. _Unverified:_ a pick from the drop-down stores the same as typing; a German-UI Excel (`WAHR`, local function names).
