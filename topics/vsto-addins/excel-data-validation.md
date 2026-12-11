@@ -35,12 +35,13 @@ if (items.Length <= 255)
 ## List from a table column or a hidden sheet
 
 ```csharp
-// "=Table1[Name]" as Formula1 throws 0x800A03EC: go through a defined name.
-workbook.Names.Add("MyList", "=Table1[Name]");
+// "=Table1[Name]" as Formula1 throws 0x800A03EC: go through a defined name, given as RefersToR1C1 (see below).
+workbook.Names.Add("MyList", RefersToR1C1: "=Table1[Name]");
 range.Validation.Add(Excel.XlDVType.xlValidateList, Excel.XlDVAlertStyle.xlValidAlertStop,
     Excel.XlFormatConditionOperator.xlBetween, "=MyList");
 ```
 
+- **`Names.Add(name, "=Table1[Name]")` (as `RefersTo`) throws `0x800A03EC` "There's a problem with this formula" while the table's sheet is the active sheet** (with another sheet active it works, so it fails only sometimes). Also refused then: `=Table1[[#Data],[Name]]`, `='Book.xlsx'!Table1[Name]`, setting `Name.RefersTo` afterwards. The same text as `RefersToR1C1` works with any sheet active; `RefersTo` then reads `=Table1[Name]`, grows with the table and works as list source.
 - The name grows with the table (`ListRows.Add()`, a value written right below it) and follows a table rename (`RefersTo` becomes `=Renamed[Name]`).
 - `=INDIRECT("Table1[Name]")` is accepted too, but after a table rename the list silently rejects every value.
 - A source range on a hidden or very hidden sheet (`Visible = xlSheetVeryHidden`, not offered by Unhide) works: lists can be kept out of the user's sight.
@@ -67,4 +68,4 @@ rule.Font.Color = 0x06009C;       // dark red text
 - A typed cast of any `FormatConditions.Item(i)` to `UniqueValues` succeeds: not a type test.
 - Cost: 10,000-row table, rule on the key column: 100 single-cell writes by COM 5.7-5.9 s, without the rule 0.3-0.4 s (about 55 ms more per write, i.e. per typed entry); one array write of 10,000 values 0.12 s.
 
-Verified with Excel 2019 C2R x64 (version 16.0, UI language 1033, German region settings), by COM from PowerShell (2026-10; list sources, range case and `FILTER`: build 16.0.20625, 2026-12), values set with `Range.FormulaLocal` like a typed entry; number and date rules by C# (embedded PIA, thread culture `de-DE` and `en-US`), values set with `Value2`. _Unverified:_ a pick from the drop-down stores the same as typing; a German-UI Excel (`WAHR`, local function names).
+Verified with Excel 2019 C2R x64 (version 16.0, UI language 1033, German region settings), by COM from PowerShell (2026-10; list sources, range case, `FILTER` and table names by `RefersToR1C1`: build 16.0.20625, 2026-12), values set with `Range.FormulaLocal` like a typed entry; number and date rules by C# (embedded PIA, thread culture `de-DE` and `en-US`), values set with `Value2`. _Unverified:_ a pick from the drop-down stores the same as typing; a German-UI Excel (`WAHR`, local function names).
