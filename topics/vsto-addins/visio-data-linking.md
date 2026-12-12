@@ -1,6 +1,6 @@
 ---
 title: Linking Visio shapes to data rows and refreshing
-description: Read when Visio code links shapes to data recordset rows or refreshes linked data - primary key, row matching, refresh conflicts, shape data matching, edited values, column changes.
+description: Read when Visio code links shapes to data rows, unlinks them or refreshes - primary key, row matching, conflicts, shape data matching, edited values, columns, copies, link events.
 ---
 
 # Linking Visio shapes to data rows and refreshing
@@ -85,6 +85,17 @@ Key matching on `Refresh()`:
   Without an add-in: set `DataConnection.ConnectionString` to the absolute path, `Refresh()`, set the relative string back (changes the document). Each `Add` gets its own `DataConnection` (setting one does not change the other).
 - The error looks random (works after save, close, reopen; works in a copied folder; the Link Data wizard works only after browsing to the file): all match the current folder rule. `DataConnection.FileName` (read-only) is empty for `Add` by code and set by the wizard; setting it in `connections.xml` did not change the error (VisGuy forum thread "DatarecordSet with relative path to Excel worksheet", 2022). _Unverified:_ that the wizard's browse dialog sets the current folder; behavior of Visio before 2019.
 - Tests: read another process's current folder from its PEB (x64: `NtQueryInformationProcess` -> `PEB+0x20` ProcessParameters -> `+0x38` CurrentDirectory); set it inside Visio with `doc.ExecuteLine("ChDir ""<path>""")`. A whole `Refresh` in a wrong folder in one call (no idle between): `doc.ExecuteLine("ChDir ""<path>"": ThisDocument.DataRecordsets(1).Refresh")`. Start Visio in a given folder: `Start-Process VISIO.EXE '"<file>"' -WorkingDirectory <folder>` (add-ins load), then `GetActiveObject`. `Documents.Open`/`OpenEx` by COM from PowerShell hung on one machine; `doc.ExecuteLine("Documents.Open ""<file>""")` opened the second document.
+
+## Copies, events, unlinking
+
+Measured Visio 2019 build 20625, COM from PowerShell, a master instance linked by `LinkToData` to an `AddFromXML` recordset, a VSTO add-in loaded.
+
+- A copy keeps the link: `Selection.Copy` + `Page.Paste`, `Selection.Duplicate`, `Page.Duplicate()` (whole page) give a second shape linked to the **same row** (`GetShapesLinkedToDataRow` counts both). The copy has no `UniqueID` ([visio-shape-uniqueid](visio-shape-uniqueid.md)). Cut + paste (same page, other page) keeps link and `UniqueID` (none if it had none). Delete + Undo keeps both. `Page.Paste` of a linked shape into another drawing threw `Cancel.` by COM (cause not isolated).
+- Link events live on `Application`, `Documents`, `Pages`, `Page` and `Shape`, **not** on `Document`: `ShapeLinkAdded(Shape, DataRecordsetID, DataRowID)`, `ShapeLinkDeleted(...)`. Fired by `LinkToData`, `BreakLinkToData`, and by Undo/Redo of them. **Not** fired by copy, duplicate, page duplicate, cut + paste, or delete of a linked shape. Out of process (PowerShell STA) the handlers ran only while the script pumped messages (`[System.Windows.Forms.Application]::DoEvents()`).
+- Linking that adds `Prop._VisDM_*` rows makes the instance's whole `Prop` section local (inherited `Format` cells turn `IsInherited` false; [visio-cell-values](visio-cell-values.md)); unlinking and deleting those rows again does not bring inheritance back.
+- Linked rows of a shape: `Shape.GetCustomPropertiesLinkedToData(recordsetId, out indices)` (row indices of the `Prop` section; read them before `BreakLinkToData`, it returns none after). Full unlink that leaves the master's values: per recordset of `GetLinkedDataRecordsetIDs`: read the indices, `BreakLinkToData`, delete the `_VisDM_*` rows (by name, rows move), `FormulaU = ""` on the shape's own linked rows (they inherit again). One undo scope = one Undo step, Undo links again with the old values (measured with Visio events off, see below).
+- A linked `SETATREF(User.X)` row (`Prop.Name = SETATREF(User.Name)`, column `Name`): after the link both cells are local (`User.Name` holds the value); `FormulaU = ""` on the `Prop` row after `BreakLinkToData` made **both** inherit again (`User.Name` = master value); writing `User.Name.FormulaU = ""` as well changed nothing.
+- Undo with an add-in's live handlers on (`Application.EventsEnabled` 1): shape renamed by `FormulaU` before the link, link, unlink recipe in one undo scope, `Undo()`: it took back the unlink **and** the link (state as before `LinkToData`, events `added` then `deleted`); with `EventsEnabled` 0 the same steps undid only the unlink. Not isolated; whether an add-in handler's own undo step merged in is open.
 
 ## Undo
 
