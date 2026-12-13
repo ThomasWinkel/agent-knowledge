@@ -1,6 +1,6 @@
 ---
 title: Linking Visio shapes to data rows and refreshing
-description: Read when Visio code links shapes to data rows, unlinks them or refreshes - primary key, row matching, conflicts, shape data matching, edited values + GUARD, columns, copies, link events, External Data window menu.
+description: Read when Visio code links shapes to data rows, unlinks or refreshes - key, row matching, conflicts, label matching, edits + GUARD, columns, copies, events, External Data menu.
 ---
 
 # Linking Visio shapes to data rows and refreshing
