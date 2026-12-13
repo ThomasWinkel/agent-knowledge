@@ -22,7 +22,7 @@ Standards that give product data (parts, articles) a shared meaning: a dictionar
 ## Contents
 
 - [Basic article fields](article-fields.md) — Read when naming the basic fields of a parts/article table (own number, maker number, type, short text, unit, GTIN, supplier, accessories, data sheet) - names in BMEcat, ECLASS, EPLAN, shops, ERP.
-- [Product data in CAE tools](cae-tools.md) — Read when a CAE/ECAD tool should import manufacturer part data - which standard EPLAN, Zuken E3, Aucotec EB, AutoCAD Electrical read, how makers deliver data.
+- [Product data in CAE tools](cae-tools.md) — Read when a CAE/ECAD tool should import manufacturer part data or hold prices - which standard EPLAN, Zuken E3, Aucotec EB, AutoCAD Electrical read, price fields, how makers deliver data.
 - [ECLASS](eclass.md) — Read when parts data should follow ECLASS or a tool should read ECLASS data - class tree, properties and IRDI, Basic vs Advanced, BMEcat, license terms.
 - [ETIM](etim.md) — Read when a free classification of electrical/technical products is needed - ETIM model entities, open data license, viewer, relation to ECLASS.
 - [Concepts for an own parts data model](own-data-model.md) — Read when designing an own, extensible parts/article table that should stay close to ECLASS/ETIM without shipping their content - property dictionary, IDs, units, blocks, mapping.
