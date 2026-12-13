@@ -22,5 +22,5 @@ How trades turn a drawing or plan into a cost estimate and an offer: where quant
 
 - [Offer state and change orders](change-orders.md) — Read when a tool should keep the offered state of an estimate and price later changes - delta method, frozen original estimate, German Urkalkulation (BGB 650c), deleted work.
 - [Takeoff and estimating tools - who computes what](takeoff-tools.md) — Read when splitting a calculation between a drawing tool, a spreadsheet and other systems - how takeoff tools (Bluebeam, electrical estimating suites) hand quantities to Excel or a cost database.
-- [How trades estimate from plans](trade-practice.md) — Read when designing a calculation or quote from a drawing - cost structure, labour units, panel building time shares, area takeoff with waste, German surcharge costing, GAEB.
+- [How trades estimate from plans](trade-practice.md) — Read when designing a calculation or quote from a drawing - cost structure, labour units, panel building time shares, area takeoff with waste, German surcharge costing and cost disclosure, GAEB.
 <!-- END GENERATED CONTENTS -->
