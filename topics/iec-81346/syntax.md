@@ -50,8 +50,10 @@ Standard: IEC 81346-1:2022 (replaces the 2009 edition). The full text is paid; p
 ## Gotchas
 
 - A free name with a hyphen (`AB12-1`) inside a composed designation reads as two product levels (`-AB12-1` = `1` inside `AB12`). Use another separator in names that may end up in a designation.
-- _Unverified_ (common practice, not found in a source): `:` before a terminal (`-X1:3`), `.` for a part of one object (`-K3.2` = contact 2 of relay K3), `&` before a document code (IEC 61355).
-- IEC 61666:2010 (preview, clauses 3-4): terminal = "point of access to an object intended for connection to an external network" (so each connection point is a terminal). Terminal designation = the manufacturer's terminal marking; if there is none or it is not unambiguous, the designer assigns one and explains it. Optional prefix `-`, `=`, `+` names the aspect of the terminal designation; letter symbols allowed for graphic markings (`PE`, colours per IEC 60757, `BU`). Annex A figures (titles only in the preview): four terminal blocks forming one terminal assembly (each block an object); one terminal block with eight terminals (whole unit an object); eight terminals with two entry points each. The separator sign and the resulting designations are not in the preview.
+- _Unverified_ (common practice, not found in a source): `.` for a part of one object (`-K3.2` = contact 2 of relay K3), `&` before a document code (IEC 61355).
+- IEC 61666:2010 (preview, clauses 3-4): terminal = "point of access to an object intended for connection to an external network" (so each connection point is a terminal). "Each terminal shall be unambiguously identified with respect to the object itself as well as to the system to which this object belongs" (4.1). Terminal designation within a system = object designation + `:` + terminal designation (Figure 1): `-V1-M1:U1`, `-V1-M1:PE`, `-Q7:=W2`, `-X5:+C5`.
+- Terminal designation = the manufacturer's terminal marking; if there is none or it is not unambiguous, the designer assigns one and explains it. Optional prefix `-`, `=`, `+` names the aspect of the terminal designation; letter symbols allowed for graphic markings (`PE`, colours per IEC 60757, `BU`).
+- Annex A figures (titles only in the preview): four terminal blocks forming one terminal assembly (each block an object); one terminal block with eight terminals (whole unit an object); eight terminals with two entry points each. How a level or entry point of one terminal is written (e.g. `-X2:3.2`): _unverified_ (not in the preview).
 
 ## Sources
 
