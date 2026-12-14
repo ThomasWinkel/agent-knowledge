@@ -126,11 +126,11 @@ Value = color + 1; `0` = no background (transparent). Measured 2026-11, Visio 20
 
 ## Read-only documents
 
-A document opened read-only (`Documents.OpenEx(path, visOpenRO)`, `Document.ReadOnly` = -1; seen with a stencil in its own window) accepts cell writes:
+A document opened read-only (`Documents.OpenEx(path, visOpenRO)`, `Document.ReadOnly` = -1) accepts cell writes: `AddNamedRow` + `FormulaU` on its `DocumentSheet` work, no exception, no dialog; Undo/Redo work. Whether the change counts as unsaved depends on the document:
 
-- `AddNamedRow` + `FormulaU` on its `DocumentSheet` work, no exception, no dialog; Undo/Redo work.
-- `Document.Saved` stays `True`: the change is not marked as unsaved and cannot be saved to that file.
-- Check `Document.ReadOnly` yourself if a write there must fail or warn.
+- **Stencil in its own window:** `Document.Saved` stays `True`. The change is not marked as unsaved, and closing loses it without a prompt.
+- **Drawing** (measured with Visio 2019, build 20625): code writes set `Saved` to `False`, the same as in a drawing opened for editing and the same as a user's arrow-key nudge. This covers a `DocumentSheet` `User` row, a shape cell (`PinX`) and `Shape.Text`. So Visio treats them like the user's own edits: it asks at close, and the save goes through Save As. The prompt itself was not raised in the test.
+- Check `Document.ReadOnly` yourself if a write into a stencil must fail or warn.
 
 ## GUARD
 
