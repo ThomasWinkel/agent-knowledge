@@ -40,7 +40,8 @@ Write a literal with `FormulaU`, read the evaluated value with `Result*`. Measur
 - `CellExistsU("User.X.Prompt", 0)` is true when the row `User.X` exists.
 - `PageSheet`: `Type` 1 (`visTypePage`), `NameU` `ThePage`, `ContainingPage` = the page. `DocumentSheet`: `Type` 6 (`visTypeDoc`), `NameU` `TheDoc`. Use the page or document name in messages.
 - An invalid formula set by code (unknown function, `AlertResponse` not set, invisible instance) opened a modal Visio dialog instead of throwing: the automation call hangs. With `AlertResponse = 1` (invisible instance, events off, Visio 2019 build 20527) it throws a COM exception `Unknown function name.` instead.
-- A number kept as text (e.g. a code in a `Prompt` cell) read by a formula: compare it, `User.X.Prompt>0`, gives 0 for `""`, `"0"` and an empty formula, true for `"1"`, `"2"` (also for an unquoted `1`). Arithmetic (`*1`, `+0`, `INT()`) and `IF(User.X.Prompt,...)` work for digits but give `#VALUE!` (Error 47) for `""`. `VALUE()` and `LEN()` do not exist in the ShapeSheet (`Unknown function name.`). Measured Visio 2019 build 20527.
+- A number kept as text (e.g. a code in a `Prompt` cell) read by a formula: compare it, `User.X.Prompt>0`, gives 0 for `""`, `"0"` and an empty formula, true for `"1"`, `"2"` (also for an unquoted `1`). Arithmetic (`*1`, `+0`, `INT()`) and `IF(User.X.Prompt,...)` work for digits but give `#VALUE!` (Error 47) for `""`. `VALUE()` does not exist in the ShapeSheet (`Unknown function name.`). Measured Visio 2019 build 20527.
+- Empty test for a cell that holds a number or `""` (e.g. a quantity the user may leave empty): `LEN(User.X&"")=0`; `&""` turns the number into text (`3` -> length 1, `""` -> 0). Example, a field text that hides an empty quantity: `IF(LEN(User.Qty&"")=0,"",User.Qty&" x ")&User.Name`. `LEN()` exists (also `LEN(TRIM(...))`). Visio 2019 build 20625, 2026-12.
 
 ## Fixed list chosen by the user
 
