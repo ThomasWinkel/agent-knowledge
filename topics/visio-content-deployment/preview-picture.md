@@ -23,8 +23,11 @@ Measured on Visio 2019 C2R (Office16):
 
 Measured 2026-11-13, Visio 2019 C2R, invisible Visio by COM:
 
-- Document ShapeSheet cells (`visio/document.xml`): `PreviewQuality` (0 draft = the 96 x 68 px bitmap, 1 detailed = vector EMF+ of page 1, sharp), `PreviewScope`, `LockPreview`. COM: `Document.SavePreviewMode` 1 = draft (default), 2 = detailed, 0 = no preview part at all; 3 = `Invalid parameter.`
-- A new drawing takes `PreviewQuality` from its template (template saved with mode 2 -> drawing mode 2). So a template can make all its drawings save a sharp page preview.
+- Document ShapeSheet cells (`visio/document.xml`): `PreviewQuality` (0 draft, 1 detailed), `PreviewScope`, `LockPreview`. COM: `Document.SavePreviewMode` 1 = draft (default), 2 = detailed, 0 = no preview part at all; 3 = `Invalid parameter.`
+- Draft: always a 96 x 68 px bitmap (part 19,884 bytes). Detailed (measured 2026-12-15, build 20625, visible and invisible Visio alike): vector EMF+ dual of page 1 (sharp, 1851 x 1317 units for A3) only while that stays small; else a 167 x 119 px bitmap (part 60,276 bytes, one `EMR_BITBLT`). Seen: vector up to 52,296 bytes (template page + 30 rectangles, or + 10 small symbols); bitmap from 40 rectangles or 20 symbols on. So a real schematic page always gets the 167 x 119 bitmap: in Explorer's 256 px view larger than draft, still blurry.
+- Cost of detailed: file +1.0 to 1.7 KB; save time unchanged (30 pages, 7,500 shapes: Save 681-747 ms draft, 683-716 ms detailed). `PreviewScope` 2 (all pages) gave the same picture of page 1.
+- Windows shell thumbnail (`IShellItemImageFactory`, Visio's handler) never scales a bitmap preview up: at 256 px it returns the bitmap at its own size (96 x 68 or 167 x 119); a vector preview fills 256 x 182.
+- A new drawing takes `PreviewQuality` from its template (template saved with mode 2 -> drawing mode 2).
 - `LockPreview` is not taken over (template `1` -> new drawing `0`). Set by code in a new drawing without a picture: no preview part is saved, now or later.
 - `Document.CopyPreviewPicture(<other document>)` copies the preview of another open document (e.g. the template, `OpenEx` with `visOpenRO + visOpenHidden`). With `LockPreview` 1 the drawing keeps that picture on every later save. Also `Document.PreviewPicture` (IPictureDisp, get/set).
 - Visio keeps a drawing's file locked while it is open: the package cannot be patched from outside then.
