@@ -1,6 +1,6 @@
 ---
 title: Visio shape area and length
-description: Read when a Visio add-in measures a shape's area or line length (takeoff quantities), or wonders whether the page's drawing scale must be applied.
+description: Read when a Visio add-in measures a shape's area or line length (takeoff quantities), wonders whether the drawing scale applies, or sees noise in measured values.
 ---
 
 # Visio shape area and length
@@ -12,9 +12,23 @@ Measured with Visio 2019 (build 20625), shapes drawn by COM; values in internal 
 - **Length:** `Shape.LengthIU(includeSubshapes)` sums all geometry sections; for a closed 2D shape that is the perimeter (a shape with a hole: both outlines). A dynamic connector's value follows its rerouting.
 - **`PATHLENGTH(Geometry1.Path)`** covers one section only and returns a plain number in inches, not a distance: `PATHLENGTH(...)/(1 m)` shows `m^-1`; multiply by 0.0254 instead. It recalculates live (size change, connector reroute), so a User cell with it raises `CellChanged`.
 
+- **Single precision:** `AreaIU`, `LengthIU` and `PATHLENGTH` return the exact value rounded to `float`, widened to `double`: a 1 m line gives `1.0000000076293944` m, 80 m `79.99999750976562`, a 10 x 10 m rectangle `99.99999377441415` m². Relative error measured up to 4.6e-8 (lengths 0.5 m - 10 km), 6.2e-8 (areas 6 m² - 1 km²), the same at 1:1, 1:100, 1:1000 (Visio 2019 build 20625, 2026-12-16). The coordinate cells (`BeginX`, `EndX`, `Width`) are exact to `double` (1e-16). Round measured values to 6 significant digits: 7 still keep the noise just below a power of ten (`99.99999377` -> `99.99999`); fixed decimals fail as the error is relative.
+
 ```vb
 area_m2  = shp.AreaIU(True) * 0.0254 ^ 2
 length_m = shp.LengthIU(True) * 0.0254
+```
+
+```csharp
+// 6 significant digits: removes Visio's single-precision noise (80.00000061 -> 80).
+static double RoundMeasured(double v)
+{
+    if (v == 0 || double.IsNaN(v) || double.IsInfinity(v)) return v;
+    var decimals = 5 - (int)Math.Floor(Math.Log10(Math.Abs(v)));
+    if (decimals is >= 0 and <= 15) return Math.Round(v, decimals, MidpointRounding.AwayFromZero);
+    var scale = Math.Pow(10, decimals);
+    return Math.Round(v * scale, MidpointRounding.AwayFromZero) / scale;
+}
 ```
 
 ## Gotchas
