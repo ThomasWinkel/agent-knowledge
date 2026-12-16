@@ -37,6 +37,9 @@ Not `ListRows.AddEx()` + `ListRow.Range.Value` per row: two cross-process calls 
 | `bool` | `TRUE`/`FALSE` |
 | `null`, `DBNull` | empty cell |
 
+- A digits-only string in an `@` cell (an article number) shows Excel's green "number stored as text" triangle. `Range.Errors[XlErrorChecks.xlNumberAsText].Ignore = true` clears it for one cell only: on a range of more than one cell `Errors.Item` throws `0x800A03EC` (Excel 2019 build 20625), so hiding it costs a cross-process call per cell. `Application.ErrorCheckingOptions.NumberAsText` is the user's global setting: leave it.
+- A string holding a line break (`\r\n` or `\n`) in the array write: Excel wraps that cell and the row grew far taller than its text (seen once, cause of the extra height not isolated). For report notes, join the lines into one (`" · "`).
+
 ## Number formats and empty tables
 
 - **Early-bound interop (C# with the PIA) reads and writes `NumberFormat` in English codes, whatever the thread culture** (`General`, `@`, `m/d/yyyy`; same with `de-DE` and `en-US`). `NumberFormatLocal` gives the local code (`Standard`, `TT.MM.JJJJ`). Late-bound PowerShell differs (below).
