@@ -1,6 +1,6 @@
 ---
 title: Writing a table to Excel by COM
-description: Read when code writes to an Excel table by COM - array write, text turning into numbers, dates, append, delete rows, add columns, filtered or protected sheets, names, open workbook, cleanup.
+description: Read when code writes to an Excel table by COM - array write, text vs numbers, dates, append, delete rows, add columns, fill a template copy, filters, protection, names, open workbook, cleanup.
 ---
 
 # Writing a table to Excel by COM
@@ -40,6 +40,7 @@ Not `ListRows.AddEx()` + `ListRow.Range.Value` per row: two cross-process calls 
 ## Number formats and empty tables
 
 - **Early-bound interop (C# with the PIA) reads and writes `NumberFormat` in English codes, whatever the thread culture** (`General`, `@`, `m/d/yyyy`; same with `de-DE` and `en-US`). `NumberFormatLocal` gives the local code (`Standard`, `TT.MM.JJJJ`). Late-bound PowerShell differs (below).
+- A `DateTime` written (`Range.Value`) into a cell formatted `@` becomes text in US form (`12/16/2026 10:24:07 AM`), even under German settings. A column holding text and dates (a key/value table): format `@` only the text rows (one call per run of rows), not the whole column.
 - `m/d/yyyy` is Excel's built-in short date: cells show the date as the region settings say (`TT.MM.JJJJ` with German settings).
 - A table with no data yet: `ListObjects.Add` over the header row plus one empty row gives a body of one row. Set formats and validation on `ListColumns[i].DataBodyRange`: rows added by `ListRows.Add()` take them on, as does a row made by writing a value right below the table (the table expands, also by COM).
 - `ListObjects.Add` over the header row alone: `ListRows.Count` 0, `DataBodyRange` null, but `Range` includes an empty `InsertRowRange`. The first `ListRows.Add()` then gives **two** rows (count 2): loop `while (ListRows.Count < n) ListRows.Add();`.
@@ -74,6 +75,26 @@ list.Resize(sheet.Range[sheet.Cells[range.Row, left], sheet.Cells[below + n - 1,
 - `Workbook.SaveAs(path)` onto an existing file with `DisplayAlerts = true`: Excel asks whether to replace it, the call waits. While such a dialog is open, every other COM call into that Excel throws `RPC_E_CALL_REJECTED` (0x80010001), `Quit()` too: a script can no longer close it. Delete the file first or set `DisplayAlerts = false`.
 - A table with a total row grows by `ListRows.Add()` into empty sheet rows below the total row without moving anything; a cell right below the total row is moved down.
 - Undo an append in a user's open workbook: `ListRows[i].Delete()` from the end, `ClearContents` on cells you filled in reused rows (only your columns: a calculated formula stays), then `Workbook.Saved = true`.
+
+## Filling the table of a template copy
+
+Recipe to write data into a workbook made from a user's template (their formulas and pivots read the tables by name):
+
+```csharp
+var wb = excel.Workbooks.Add(templatePath);   // unsaved copy "MyTemplate1"; the file is untouched; any .xltx/.xlsx
+// per table: clear filters of every table on the sheet first (see Filtered or protected sheet)
+if (list.ListRows.Count > 0) list.DataBodyRange.Delete();
+list.Resize(sheet.Range[sheet.Cells[top, left], sheet.Cells[top + n + (list.ShowTotals ? 1 : 0), left + width - 1]]);
+// then one Range.Value write per column, matched by header name; then:
+wb.RefreshAll();
+```
+
+- `Workbooks.Add(path)` took 85 ms; the copy opens with the sheet that was active when the template was saved. `Worksheets.Add` activates the new sheet: activate the template's front sheet again at the end.
+- After deleting the body the remaining insert row keeps the column formats; `Resize` refills calculated columns (`=[@Sales]*0.9`) into the new rows. `SUM(Lines[Sales])` and `SUMIFS` over the table follow the new row count.
+- Total row: a `Resize` whose range includes one extra row keeps it as the total row with its `SUBTOTAL`. Toggling `ShowTotals` off and on also restores it.
+- Cells below the table are not safe: the body delete moves them up into the table's range and the resize overwrites them (a note below the table was lost). Keep data sheets for the table alone.
+- `ListColumns.Add()` for a missing column: the new column takes its left neighbour's number format (`#,##0.00` spread to hour and text columns): set its format explicitly, `General` if it has none.
+- `RefreshAll` refreshed a pivot on the table synchronously (5 ms). A pivot with `HasAutoFormat = true` (Excel's default "Autofit column widths on update") resizes its columns on every refresh, also columns shared with cells above it (a date above the pivot became `########`): set `PivotTable.HasAutoFormat = false` in the template.
 
 ## Deleting rows and adding columns
 
@@ -121,7 +142,10 @@ list.Resize(sheet.Range[sheet.Cells[range.Row, left], sheet.Cells[below + n - 1,
 
 - Late-bound setters cache the argument type per property: after `$cell.Value2 = 'text'`, a later `$other.Value2 = 1` (or an `object[,]`) throws `Unable to cast object of type 'System.Int32' to type 'System.String'.` Write the whole block, header included, with one `Value2 = $array` (`New-Object 'object[,]' $rows, $cols`).
 - `Range.Value = ...` fails the same way; use `Value2` (dates as `ToOADate()`).
-- Late-bound `NumberFormat` reads the codes in the user's locale: with German settings use `TT.MM.JJJJ hh:mm`, `#.##0,00`; `dd.mm.yyyy` shows `dd.10.yyyy`.
+- Late-bound `NumberFormat` reads and writes the codes in the user's locale: with German settings use `TT.MM.JJJJ hh:mm`, `#.##0,00`; `dd.mm.yyyy` shows `dd.10.yyyy`; writing `'0.00'` stored `#,000` (a broken format saved into a template). Setting `[Threading.Thread]::CurrentThread.CurrentCulture` to `en-US` does not help. Write English codes with the LCID given explicitly:
+  ```powershell
+  [void][System.__ComObject].InvokeMember('NumberFormat', [Reflection.BindingFlags]::SetProperty, $null, $range, @('#,##0.00'), [Globalization.CultureInfo]'en-US')
+  ```
 - `Quit()` + `ReleaseComObject` leaves `EXCEL.EXE` running until the PowerShell process exits.
 
-Verified with Excel 2019 C2R x64, English UI (`LanguageSettings.LanguageID(msoLanguageIDUI)` 1033), German region settings (2026-10): values, formats, names, `xlWBATWorksheet` and the PowerShell notes by COM automation from PowerShell; process end, foreground and workbook name from a VSTO add-in in Visio 2019; filtered and protected sheets from PowerShell and from a VSTO Excel add-in. ROT lookup and start times by PowerShell with workbooks opened by `excel.exe` (2026-10). Number formats, empty tables, opening, same file name, structure protection, sheet rollback: C# console (net48, embedded PIA), thread culture `de-DE` and `en-US` (2026-10). Cleanup after an error (`Close(false)`, `Quit()`, then `GC.Collect()`): no `EXCEL.EXE` left 3 s later (C# console). Appending to tables, leading `'`, long text, dates before 1900, header-only tables, merged cell, Save As, stale `GetActiveObject`: C# console (net48), German region (2026-10). Deleting rows, filters of other tables, `ListColumns.Add`, total row growth: C# console (net48), Excel 2019 C2R x64, German region (2026-10-24). Opening a template with and without `Editable`: PowerShell, Excel 2019 C2R x64 (2026-11). _Unverified:_ network paths (mapped drive vs. UNC) in the ROT.
+Verified with Excel 2019 C2R x64, English UI (`LanguageSettings.LanguageID(msoLanguageIDUI)` 1033), German region settings (2026-10): values, formats, names, `xlWBATWorksheet` and the PowerShell notes by COM automation from PowerShell; process end, foreground and workbook name from a VSTO add-in in Visio 2019; filtered and protected sheets from PowerShell and from a VSTO Excel add-in. ROT lookup and start times by PowerShell with workbooks opened by `excel.exe` (2026-10). Number formats, empty tables, opening, same file name, structure protection, sheet rollback: C# console (net48, embedded PIA), thread culture `de-DE` and `en-US` (2026-10). Cleanup after an error (`Close(false)`, `Quit()`, then `GC.Collect()`): no `EXCEL.EXE` left 3 s later (C# console). Appending to tables, leading `'`, long text, dates before 1900, header-only tables, merged cell, Save As, stale `GetActiveObject`: C# console (net48), German region (2026-10). Deleting rows, filters of other tables, `ListColumns.Add`, total row growth: C# console (net48), Excel 2019 C2R x64, German region (2026-10-24). Opening a template with and without `Editable`: PowerShell, Excel 2019 C2R x64 (2026-11). Filling a template copy (add, delete + resize, calculated column, total row, filter, pivot refresh and autofit, `InvokeMember` format): PowerShell, and the writer (add, fill, appended columns, date in a text column) from a Visio VSTO add-in, Excel 2019 build 20625, German region (2026-12-16). _Unverified:_ network paths (mapped drive vs. UNC) in the ROT.
