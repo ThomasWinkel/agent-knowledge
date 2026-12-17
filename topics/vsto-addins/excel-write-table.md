@@ -48,7 +48,7 @@ Not `ListRows.AddEx()` + `ListRow.Range.Value` per row: two cross-process calls 
 - A table with no data yet: `ListObjects.Add` over the header row plus one empty row gives a body of one row. Set formats and validation on `ListColumns[i].DataBodyRange`: rows added by `ListRows.Add()` take them on, as does a row made by writing a value right below the table (the table expands, also by COM).
 - `ListObjects.Add` over the header row alone: `ListRows.Count` 0, `DataBodyRange` null, but `Range` includes an empty `InsertRowRange`. The first `ListRows.Add()` then gives **two** rows (count 2): loop `while (ListRows.Count < n) ListRows.Add();`.
 - Mixed formats in a range: `Range.NumberFormat` returns no string (null/`DBNull`). `Range.EntireRow.Hidden`: `true` all hidden, `false` none, else null.
-- `ListColumn.DataBodyRange.HasFormula` is `true` when every cell has a formula: a usable test for a calculated column. Writing a formula into one table cell by COM makes Excel fill the whole column (seen once, not isolated).
+- `ListColumn.DataBodyRange.HasFormula` is `true` when every cell has a formula: a usable test for a calculated column. Writing a formula into one cell of a calculated column replaces the whole column's formula while `AutoFillFormulasInLists` is on: [excel-table-formulas](excel-table-formulas.md).
 
 ## Appending rows to an existing table
 
