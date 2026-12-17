@@ -1,6 +1,6 @@
 ---
 title: Excel table formulas by COM
-description: "Read when writing formulas into Excel tables by COM for Excel without dynamic arrays: MMULT in calculated columns without CSE, FormulaArray separator, column overwrite, escapes, pivots."
+description: "Read when writing formulas into Excel tables by COM for Excel without dynamic arrays: MMULT in calculated columns without CSE, separators (FormulaArray, Names.Add), column overwrite, escapes, pivots."
 ---
 
 # Excel table formulas by COM
@@ -23,7 +23,14 @@ Formulas that must run on Excel without dynamic arrays (Excel 2019 and older): m
 
 ## Gotchas
 
-- `Range.FormulaArray` set from PowerShell (late-bound) with German region settings parses with the region's list separator: `=MMULT(A1:C1,A3:C5)` throws "Unable to set the FormulaArray property of the Range class", `=MMULT(A1:C1;A3:C5)` is accepted and stored as `,`. Formulas without a comma work. Setting the thread culture to `en-US` did not help. `Range.Formula` takes `,` as usual. Early-bound C# not checked.
+- `Range.FormulaArray` set from PowerShell (late-bound) with German region settings parses with the region's list separator: `=MMULT(A1:C1,A3:C5)` throws "Unable to set the FormulaArray property of the Range class", `=MMULT(A1:C1;A3:C5)` is accepted and stored as `,`. Formulas without a comma work. Setting the thread culture to `en-US` did not help. `Range.Formula` takes `,` as usual. Early-bound C# not checked for `FormulaArray`; `Range.Formula` (also an `object[,]` of formulas) took English from C#.
+- `Workbook.Names.Add(Name, RefersTo)` parses `RefersTo` in the region's language, also early-bound from C# (PIA) and late-bound from PowerShell: with German region settings `=INDEX(T[V],MATCH("x",T[K],0))` throws `0x800A03EC` ("There's a problem with this formula"), the `;` form is accepted. A formula without a list separator (`=T[V]`, `='My Sheet'!$B$1:$D$1`) works either way. The property `Name.RefersTo` is English: add the name with a placeholder, then set it:
+
+```csharp
+var name = workbook.Names.Add(Name: "MyName", RefersTo: "=0", Visible: false);
+name.RefersTo = "=INDEX(MyTable[[Value]],MATCH(\"Key\",MyTable[[Field]],0))"; // English, "," between arguments
+```
+
 - Calculated column: a formula written by COM into **one cell** replaces the formula of the whole column while `Application.AutoCorrect.AutoFillFormulasInLists` is true (the default). With it false the cell stays an exception, flagged by `Errors.Item(9).Value` (`xlInconsistentListFormula`) true. Writing the column formula back into that cell clears the flag.
 - `AutoFillFormulasInLists` is a persisted user setting: it stays changed in later sessions. Turn it off only inside `try` and restore the old value in `finally` (a crashed script left it false).
 - Better than an exception cell: write the whole column in one call as an `object[,]` of formulas. With one shared formula in all rows but the last, Excel made the column calculated with the shared formula (a new row got it) and did not flag the differing cell (`Errors.Item(9)` false).
