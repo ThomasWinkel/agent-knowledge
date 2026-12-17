@@ -1,6 +1,6 @@
 ---
 title: Excel table formulas by COM
-description: "Read when writing formulas into Excel tables by COM for Excel without dynamic arrays: MMULT in calculated columns without CSE, separators (FormulaArray, Names.Add), column overwrite, escapes, pivots."
+description: "Read when writing formulas into Excel tables by COM for Excel without dynamic arrays: MMULT without CSE, separators (FormulaArray, Names.Add), column overwrite, escapes, long lookups, pivots."
 ---
 
 # Excel table formulas by COM
@@ -36,6 +36,7 @@ name.RefersTo = "=INDEX(MyTable[[Value]],MATCH(\"Key\",MyTable[[Field]],0))"; //
 - Better than an exception cell: write the whole column in one call as an `object[,]` of formulas. With one shared formula in all rows but the last, Excel made the column calculated with the shared formula (a new row got it) and did not flag the differing cell (`Errors.Item(9)` false).
 - A formula cell among value cells in a plain table column (not calculated): no flag.
 - Structured references to odd column names: put `'` before `[`, `]`, `#`, `'` and `@` (`[@['#All]]`, `[@[A'@B]]`, `[@[x'[1']]]`). Spaces, `,`, `:`, `%`, umlauts and a leading space work inside `[@[...]]` as they are. An unescaped `@` is refused.
+- `MATCH`, `COUNTIFS` (and the other `*IFS`) give `#VALUE!` for a lookup text longer than 255 characters (255 found, 256 not); in a `SUMIFS(...,Shown,TRUE)` such a row silently counts nowhere. They also read `* ? ~` in the lookup text as patterns (escape with `~`). Comparing by `=` has neither limit, no CSE needed: `=MATCH(TRUE,INDEX(MyKeys=[@[Key]],0),0)` (also over a row-shaped name). It compares every key, so use it only where a key can be that long or hold `* ? ~`.
 - A pivot on a table does not follow formula results in that table: after an input change it shows the old values until `Workbook.RefreshAll()` (10,000 rows: 20 ms). `SUMIFS` over the same table follows at once.
 - A workbook made from a template (`Workbooks.Add(path)`) keeps defined names (also hidden ones), data validation by a defined name, calculated columns (a new row is filled), CSE arrays and very hidden sheets. `Workbooks.Add(path)` throws "Unable to get the Add property of the Workbooks class" while that template file is open in the same instance.
 - Formulas on a very hidden sheet (`Visible = 2`) and names with `Visible = false` keep working, also as a validation list source.
