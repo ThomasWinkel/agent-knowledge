@@ -106,6 +106,7 @@ wb.RefreshAll();
 - **A filter on another table of the same sheet that hides a row makes `Range.Delete` delete the whole sheet row**: no error, and the hidden row of the other table is gone too. Rows hidden by hand (no filter) are deleted normally; there `Range.Insert` (shift down) works too and leaves the other table alone.
 - Remedy: before deleting, `AutoFilter.ShowAllData()` on every table of the sheet with `ShowAutoFilter && AutoFilter.FilterMode`, then `Worksheet.ShowAllData()` if `Worksheet.FilterMode`.
 - `ListColumns.Add()` appends a column at the right. Cells right of the table move right, but only in the table's rows (a second table inside those rows moves as a whole); cells below stay. Works with a filter on. The new body takes the number format of the column left of it (e.g. `@`), the header `General`; a calculated column on the left does not carry over its formula.
+- `ListColumns.Add(position)` and `ListColumn.Delete()` shift the table's cells, not the sheet's column widths: the columns after the place get their neighbour's width (an amount showed `######`). Read their `ColumnWidth` before, set it at the new positions after.
 - `ListColumn.Name = "007"` gives `7`: format the header cell `@` first. A name the table already has (ignoring case) is ignored without an error: the column keeps its old name, so read `Name` back.
 
 ## Filtered or protected sheet
