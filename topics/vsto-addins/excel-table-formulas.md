@@ -1,6 +1,6 @@
 ---
 title: Excel table formulas by COM
-description: "Read when writing formulas into Excel tables by COM for Excel without dynamic arrays: MMULT without CSE, separators (FormulaArray, Names.Add), column overwrite, escapes, long lookups, pivots."
+description: "Read when writing Excel table formulas by COM for Excel without dynamic arrays: MMULT without CSE, separators, column overwrite, escapes, SUMIFS on text keys, lists without FILTER, pivots."
 ---
 
 # Excel table formulas by COM
@@ -37,6 +37,11 @@ name.RefersTo = "=INDEX(MyTable[[Value]],MATCH(\"Key\",MyTable[[Field]],0))"; //
 - A formula cell among value cells in a plain table column (not calculated): no flag.
 - Structured references to odd column names: put `'` before `[`, `]`, `#`, `'` and `@` (`[@['#All]]`, `[@[A'@B]]`, `[@[x'[1']]]`). Spaces, `,`, `:`, `%`, umlauts and a leading space work inside `[@[...]]` as they are. An unescaped `@` is refused.
 - `MATCH`, `COUNTIFS` (and the other `*IFS`) give `#VALUE!` for a lookup text longer than 255 characters (255 found, 256 not); in a `SUMIFS(...,Shown,TRUE)` such a row silently counts nowhere. They also read `* ? ~` in the lookup text as patterns (escape with `~`). Comparing by `=` has neither limit, no CSE needed: `=MATCH(TRUE,INDEX(MyKeys=[@[Key]],0),0)` (also over a row-shaped name). It compares every key, so use it only where a key can be that long or hold `* ? ~`.
+- **`SUMIFS`/`COUNTIFS` match number-like texts by value, even when both sides are text cells (`@`)**: criterion `123` also counts `00123`, ` 123`, `123 `, `+123`; `1000` counts `1E3`; with German region settings also `123,0`, `1.000`, `1` = `100%`, `1/2` = `01.02.2026`. The text `<5`, `>`, `=` or `TRUE` as criterion does not match its own cell, `=x` matches `x`, `<>x` everything else. So never sum by a text key (article number, ID) this way. `MATCH(...,0)` keeps number-like texts apart (patterns and the 255 limit stay). Exact, case ignored:
+  - `=SUMPRODUCT((Data[[Key]]=[@[Key]])*(Data[[On]]=TRUE),Data[[Value]])`: simple, but slow: 500 keys x 10,000 rows x 9 columns about 1.5 s per recalculation (16 threads).
+  - Helper sheet with a numeric key index per data row, `=SUMIFS(MyValues,MyKeyIndex,MATCH(TRUE,INDEX(MyKeys=[@[Key]],0),0),MyOn,1)`: same size about 0.24 s.
+- List the rows of a table that meet a condition without `FILTER` and without CSE, in the n-th cell of a plain block (empty beyond the last hit): `=IFERROR(INDEX(T[[Key]],AGGREGATE(15,6,(ROW(T[[Key]])-ROW(T[[#Headers],[Key]]))/(LEFT(T[[Key]],2)="A:"),ROWS(A$1:A1))),"")`.
+- Conditional format by formula over a table's body (`=$C2=(1=0)`, first body cell selected when adding it): `ListColumns.Add`, `DataBodyRange.Delete`, `Resize` and `ListRows.Add` carry it to every new row and column, also in a workbook made from a template. Set on whole columns it works too, but the range splits. `(1=0)` instead of `FALSE` avoids a translated word in the formula.
 - A pivot on a table does not follow formula results in that table: after an input change it shows the old values until `Workbook.RefreshAll()` (10,000 rows: 20 ms). `SUMIFS` over the same table follows at once.
 - A workbook made from a template (`Workbooks.Add(path)`) keeps defined names (also hidden ones), data validation by a defined name, calculated columns (a new row is filled), CSE arrays and very hidden sheets. `Workbooks.Add(path)` throws "Unable to get the Add property of the Workbooks class" while that template file is open in the same instance.
 - Formulas on a very hidden sheet (`Visible = 2`) and names with `Visible = false` keep working, also as a validation list source.
