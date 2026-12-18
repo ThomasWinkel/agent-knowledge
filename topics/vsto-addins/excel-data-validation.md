@@ -1,6 +1,6 @@
 ---
 title: Excel data validation by COM
-description: Read when code adds Excel data validation (drop-downs, custom formulas) or duplicate marks by COM - list separator, 255-char limit, booleans, case, list from a table column, crash.
+description: Read when code adds Excel data validation (drop-downs, custom formulas), duplicate marks or fills by cell value by COM - list separator, 255-char limit, booleans, case, table column lists, crash.
 ---
 
 # Excel data validation by COM
@@ -68,4 +68,20 @@ rule.Font.Color = 0x06009C;       // dark red text
 - A typed cast of any `FormatConditions.Item(i)` to `UniqueValues` succeeds: not a type test.
 - Cost: 10,000-row table, rule on the key column: 100 single-cell writes by COM 5.7-5.9 s, without the rule 0.3-0.4 s (about 55 ms more per write, i.e. per typed entry); one array write of 10,000 values 0.12 s.
 
-Verified with Excel 2019 C2R x64 (version 16.0, UI language 1033, German region settings), by COM from PowerShell (2026-10; list sources, range case, `FILTER` and table names by `RefersToR1C1`: build 16.0.20625, 2026-12), values set with `Range.FormulaLocal` like a typed entry; number and date rules by C# (embedded PIA, thread culture `de-DE` and `en-US`), values set with `Value2`. _Unverified:_ a pick from the drop-down stores the same as typing; a German-UI Excel (`WAHR`, local function names).
+## Fill a cell by its value
+
+```csharp
+// One rule per value: a color column shows its color, live while the user types, without code running.
+body.FormatConditions.Delete();   // only if every rule of the column is yours
+var rule = (Excel.FormatCondition)body.FormatConditions.Add(Excel.XlFormatConditionType.xlCellValue,
+    Excel.XlFormatConditionOperator.xlEqual, "=\"Blue\"");
+rule.Interior.Color = 0xC06515;   // BGR: red + green * 256 + blue * 65536
+rule.Font.Color = 0xFFFFFF;
+```
+
+- `xlCellValue` + `xlEqual` compares the cell itself: no relative reference to get right (an `xlExpression` formula's relative references are read from the active cell _(unverified)_). A string constant has no separator or function name, so it works in every region and UI language.
+- Ignores case (`blue` gets the rule of `"Blue"`), not outer spaces. On a table column the rules grow with the table (a value written right below it got them).
+- Tests read the shown color by `Range.DisplayFormat.Interior.Color`; `Interior.Color` gives the cell's own fill, not the rule's.
+- A value without a rule (a new `#RRGGBB`) shows nothing until code adds its rule. Rejected: a `SheetChange` handler that sets `Interior` (code writing to a sheet clears Excel's Undo stack _(unverified)_; nothing shows without the add-in).
+
+Verified with Excel 2019 C2R x64 (version 16.0, UI language 1033, German region settings), by COM from PowerShell (2026-10; list sources, range case, `FILTER`, table names by `RefersToR1C1` and fill by value: build 16.0.20625, 2026-12), values set with `Range.FormulaLocal` like a typed entry; number and date rules by C# (embedded PIA, thread culture `de-DE` and `en-US`), values set with `Value2`. _Unverified:_ a pick from the drop-down stores the same as typing; a German-UI Excel (`WAHR`, local function names).
