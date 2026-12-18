@@ -16,6 +16,16 @@ Measured 2026-11-05, Visio 2019 C2R x64 build 20527 (English UI), own visible Vi
 - Code is not blocked: `CellsU('FillForegnd').FormulaU = ...` on a `LockFormat` shape works.
 - Not measured: Format Shape pane, Format Painter, Quick Styles gallery.
 
+## Format the group's own text, keep a member as it is
+
+Measured 2026-12-18, Visio 2019 build 20625, English UI, Home tab buttons by UI Automation (`Bold`, `Increase Font Size`, `Font Color`, `Bullets`, `Fill`, `Line`; `Font Color`, `Fill`, `Line` are split buttons: find `SplitButton` too). Group with own geometry + own text (the user's body text) and a header member ([visio-shape-text](visio-shape-text.md)).
+
+- No locks: every button changed the group **and** the member (`Char.Style`, `Char.Size`, `Char.Color`, `Para.Bullet`, `FillForegnd`, `LineColor`).
+- `LockFormat = 1` **on the member only**: the member keeps all of it; the group's own text still takes bold, size, color, bullets. Same with `GUARD(...)` in each of the member's cells.
+- `LockFormat = 1` on the group: nothing changes anywhere (also not the body text).
+- `GUARD(...)` in the group's `FillForegnd`, `FillPattern`, `LineColor`, `LineWeight`, `LinePattern`: `Fill` and `Line` leave the frame; the text buttons still format the group's text. So: frame cells `GUARD`, member `LockFormat`.
+- `Bold` on a selection whose member is bold toggled all to not bold (style 0); with the member locked the group's text got `Char.Style = 17` (meaning of bit 16 _unverified_).
+
 ## Themes
 
 - A page theme rewrites the **results of every cell holding `THEMEVAL()`**: fill, line color, line weight, text color, font (`Char.Font` 4 -> 118). Default shapes have `THEMEVAL()` in these cells.
