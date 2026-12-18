@@ -1,6 +1,6 @@
 ---
 title: Excel data validation by COM
-description: Read when code adds Excel data validation (drop-downs, custom formulas), duplicate marks or a fill by cell value by COM - list separator, 255-char limit, booleans, case, list from a table column, crash.
+description: Read when code adds Excel data validation (drop-downs, custom formulas), duplicate marks or fills by cell value by COM - list separator, 255-char limit, booleans, case, table column lists, crash.
 ---
 
 # Excel data validation by COM
