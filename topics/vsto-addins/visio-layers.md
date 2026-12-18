@@ -1,6 +1,6 @@
 ---
 title: Visio layers by code
-description: "Read when Visio code creates, names, hides, locks or deletes layers, or shapes are on several layers - which layer wins for visible/print/lock, names, copy/paste and master drop."
+description: "Read when Visio code creates, names, hides, locks or deletes layers, or hides shapes - which layer wins for visible/print/lock, names, copy/paste, containers, layer vs formula hiding."
 ---
 
 # Visio layers by code
@@ -15,9 +15,30 @@ A shape can be on any number of layers of its page (`Shape.LayerCount`, `Shape.L
 | `visLayerPrint` | printed, in PDF export | while **any** of its layers has `Print` = 1, **independent of `Visible`**: a hidden layer with `Print` = 1 prints its shapes |
 | `visLayerLock` | locked | as soon as **any** of its layers is locked, even if it is visible through another layer |
 
-- To hide shapes by a layer, also set `Print` = 0, and keep the shapes on no other visible or printing layer.
+- To hide shapes by a layer, also set `Print` = 0, and keep the shapes on no other visible or printing layer. Hidden by layer, a shape leaves its containers ([below](#container-membership)).
 - `Layer.Delete(1)` deletes only shapes on no other layer, of any kind ([Layer.Delete](https://learn.microsoft.com/en-us/office/vba/api/visio.layer.delete), Remarks). To delete by your own rule, delete the shapes yourself, then `Layer.Delete(0)`.
 - Layers come in without code: a connector made by `Shape.AutoConnect` goes on a layer `Connector` (_unverified:_ same for the Connector tool); masters bring their layers along (below). "On no other layer" is rarely true for shapes of a real drawing.
+
+## Container membership
+
+A shape that becomes invisible through its layers (every layer it is on hidden) **leaves its containers at once**: `MemberOfContainers` empty, `CONTAINERSHEETREF(...)` gives its fallback.
+
+- For good: showing the layer again does not bring it back (also when hide and show run in one undo scope). Only Undo of the hide does.
+- Same when the shape is added to a hidden layer, when its page is not shown in any window, and when the container is locked (`User.msvSDContainerLocked` = `TRUE`).
+- Stays a member: shape still visible through another layer; layer only locked or `Print` = 0; container on the same hidden layer; shape hidden by its own formulas (`NoShow` of each geometry + `HideText`).
+- So switching layers off (variants, filters) silently ends the container membership of what they hide, and everything that reads it (`CONTAINERSHEETREF` formulas, code by `MemberOfContainers`). Keep the membership elsewhere and add it back with `ContainerProperties.AddMember` once shown, or hide by formula ([Hide by layer or by formula](#hide-by-layer-or-by-formula)).
+
+## Hide by layer or by formula
+
+What a user can still do with a hidden shape (real mouse and keys, Visio 2019):
+
+| Hidden by | Click | Marquee, Ctrl+A | Container membership | Paste, Ctrl+D |
+|---|---|---|---|---|
+| Hidden layer | no | no | **lost** | works |
+| Formula (`NoShow` + `HideText` in every part) | no | **selected** (Delete removes it unseen; the selection outline shows) | kept | works |
+| Formula + visible locked layer | no | no | kept | **fails** where the target page has that locked layer ([Locked layer](#locked-layer-what-fails)) |
+
+A click never hits a shape whose geometry is all `NoShow`, whatever its layers. Ctrl+A in the UI = `Window.SelectAll` ([visio-active-window](visio-active-window.md)).
 
 ## Layer color
 
@@ -29,18 +50,20 @@ A shape can be on any number of layers of its page (`Shape.LayerCount`, `Shape.L
 
 A shape is locked when any of its layers has `Lock` = 1:
 
-- `Window.SelectAll()` skips it ([visio-active-window](visio-active-window.md)); `Window.Select(shape, visSelect)` by code still selects it.
+- `Window.SelectAll()` skips it ([visio-active-window](visio-active-window.md)); `Window.Select(shape, visSelect)` by code still selects it. In the UI, click, marquee and Ctrl+A skip it, also on a visible layer.
 - Hiding or locking a layer deselects its shapes (`Window.Selection` drops them; a selected shape on another layer stays selected).
 - Setting `Shape.Text` throws `Requested operation is presently disabled.`; setting a cell (`PinX`) works; `Layer.Add`/`Remove` (also on the locked layer) work.
 - **Paste, `Shape.Duplicate` and `Page.Drop(master)` fail** when the target page has a locked layer with the name of one of the shape's layers: `Attempting to change one or more locked layers.` (paste, duplicate), `Inappropriate source object for this action.` (drop). `Shape.Copy` works.
 - `Layer.Delete(0)` of a locked layer fails, also when it is empty: `Attempting to change one or more locked layers.` `Shape.Delete()` of a locked shape fails: `Shape protection, container, and/or layer properties prevent complete execution of this command.` Set the layer's `Lock` cell to 0 first (inside the same undo scope, Undo brings the lock back). Renaming a locked layer (`NameU` + name cell, [Names](#names)) works.
+- In the UI the same refusal is an Office dialog (`NUIDialog`, modal): `An error (1310) occurred during the action Paste.` (or `Duplicate.`) `Attempting to change one or more locked layers.`; nothing is pasted or duplicated. A selection that only **contains** such a shape fails as a whole: Ctrl+D or Ctrl+C + Ctrl+V of a container whose member is on the locked layer.
+- A container with a member on a locked layer, in the UI: arrow keys move the member along; Delete deletes the container and its other members, the locked member stays (no message).
 - So locking hidden layers adds no protection (hidden shapes cannot be clicked, `SelectAll` skips them) but blocks pasting and dropping shapes that use the layer.
 
 ## Copy, paste, drop
 
 Layers travel with the shape **by name**:
 
-- Target page has no layer of that name: Visio creates it with the **source layer's cells** (visible, print, lock, color). A shape copied from a page where its layer is hidden arrives on a new hidden layer: invisible after paste.
+- Target page has no layer of that name: Visio creates it with the **source layer's cells** (visible, print, color). A shape copied from a page where its layer is hidden arrives on a new hidden layer: invisible after paste. Lock: Ctrl+C + Ctrl+V in the UI from a visible locked layer made the new layer unlocked (`Lock` 0).
 - Target page has a layer of that name, **ignoring case** (`mylayer:a` for `MyLayer:A`): the shape joins it; the layer keeps the target's cells and name.
 - Matched by local `Name`, not `NameU`: a target layer `Name`=`A`, `NameU`=`X` takes a shape from layer `A`; a target layer `Name`=`X`, `NameU`=`A` does not (Visio adds a new layer `A`).
 - Same for: paste into another drawing, `Shape.Duplicate`, sub-shapes of a pasted group, `Page.Duplicate` (copies all layers). A master made from a shape (`Masters.Drop(shape, ...)`) stores its layers with their cells; dropping it creates them the same way.
@@ -68,4 +91,4 @@ Layers travel with the shape **by name**:
 - A `Layer` object got by `Layers.Item("dUp")` or `Layers.Add("DUP")` reports the string you passed as `Name` (`dUp`), not the stored name (`Dup`). Read names from `Layers.Item(index)`.
 - Removing shapes from all other layers makes hiding by layer reliable, but loses the user's layer assignments for good.
 
-Verified with Visio Pro 2019 C2R x64 by COM automation (`Visio.InvisibleApp`); print by `Document.PrintOut` to `Microsoft Print to PDF` and by `ExportAsFixedFormat`, PDF text checked (2026-10). Visible rule also by hand in Visio. Layer color by `Page.Export` to PNG, pixels checked. _Unverified:_ clicking a locked shape and pasting in the UI (same messages assumed); layer color on text, on colored fills and in print; whether the Layers dialog renames `Name` only or also `NameU`.
+Verified with Visio Pro 2019 C2R x64 by COM automation (`Visio.InvisibleApp`); print by `Document.PrintOut` to `Microsoft Print to PDF` and by `ExportAsFixedFormat`, PDF text checked (2026-10). Visible rule also by hand in Visio. Layer color by `Page.Export` to PNG, pixels checked. Container membership by COM, UI selection, paste and Ctrl+D by real mouse and keys in a visible Visio 2019 build 20625 (2026-12-18). _Unverified:_ dragging a container with a locked member by mouse; layer color on text, on colored fills and in print; whether the Layers dialog renames `Name` only or also `NameU`.
