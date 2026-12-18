@@ -38,7 +38,7 @@ What a user can still do with a hidden shape (real mouse and keys, Visio 2019):
 | Formula (`NoShow` + `HideText` in every part) | no | **selected** (Delete removes it unseen; the selection outline shows) | kept | works |
 | Formula + visible locked layer | no | no | kept | **fails** where the target page has that locked layer ([Locked layer](#locked-layer-what-fails)) |
 
-A click never hits a shape whose geometry is all `NoShow`, whatever its layers. Ctrl+A in the UI = `Window.SelectAll` ([visio-active-window](visio-active-window.md)).
+A click never hits a shape whose geometry is all `NoShow`, whatever its layers; a mouse drag that starts on it draws a marquee, also while it is selected. Ctrl+A in the UI = `Window.SelectAll` ([visio-active-window](visio-active-window.md)).
 
 ## Layer color
 
