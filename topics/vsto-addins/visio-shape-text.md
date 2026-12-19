@@ -29,6 +29,7 @@ Group with its own geometry (frame) and own text, one member (a header band whos
 | `U+000B` written by COM | dropped |
 | emoji (surrogate pair) | kept, counts 2 in `CharCount` |
 
+- `Shape.Text = "..."` replacing a whole text gives the new text the format of the old text's first character: one `Char` row, `Char.Size` 12 pt kept (Visio 2019, 2026-12-19).
 - A field (`Characters.AddCustomFieldU("PAGENAME()", 0)`): `Shape.Text` holds `U+FFFC` in its place; `Characters.Text` returns the field's current value (as `TextAsString`).
 - Gotcha: `c.Begin = c.CharCount; c.End = c.CharCount` - the second `CharCount` is the range's (now 0), so `End = 0` and the range goes back to the start. Read the count once first.
 - `Characters.CharProps(i)` is a parameterized property; from PowerShell set it by `[System.__ComObject].InvokeMember('CharProps', [Reflection.BindingFlags]::SetProperty, $null, $c, @([int16]2, [int16]1))` (`visCharacterStyle`, bold). Font: index 0 with `Document.Fonts.Item("<name>").ID` (`ItemU` does not exist there).
