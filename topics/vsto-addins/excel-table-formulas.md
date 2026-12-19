@@ -1,6 +1,6 @@
 ---
 title: Excel table formulas by COM
-description: "Read when writing Excel table formulas by COM for Excel without dynamic arrays: MMULT without CSE, separators, column overwrite, escapes, SUMIFS on text keys, lists without FILTER, pivots."
+description: "Read when writing Excel table formulas by COM for Excel without dynamic arrays: MMULT without CSE, separators, column overwrite, escapes, SUMIFS on text keys, lists without FILTER, row height, pivots."
 ---
 
 # Excel table formulas by COM
@@ -41,6 +41,7 @@ name.RefersTo = "=INDEX(MyTable[[Value]],MATCH(\"Key\",MyTable[[Field]],0))"; //
   - `=SUMPRODUCT((Data[[Key]]=[@[Key]])*(Data[[On]]=TRUE),Data[[Value]])`: simple, but slow: 500 keys x 10,000 rows x 9 columns about 1.5 s per recalculation (16 threads).
   - Helper sheet with a numeric key index per data row, `=SUMIFS(MyValues,MyKeyIndex,MATCH(TRUE,INDEX(MyKeys=[@[Key]],0),0),MyOn,1)`: same size about 0.24 s.
 - List the rows of a table that meet a condition without `FILTER` and without CSE, in the n-th cell of a plain block (empty beyond the last hit): `=IFERROR(INDEX(T[[Key]],AGGREGATE(15,6,(ROW(T[[Key]])-ROW(T[[#Headers],[Key]]))/(LEFT(T[[Key]],2)="A:"),ROWS(A$1:A1))),"")`.
+- A row never grows to a formula's result: a wrapped (`WrapText`) formula cell keeps the row at one line when its result gets longer or gains line breaks (after `Calculate`, after a source change, in a visible or hidden instance, also after save and reopen). A value written into a wrapped cell (typed or by COM, also an array into a table column) does fit the row; `Rows.AutoFit()` fits a formula row once (not merged cells: they never fit). So a live list of multi-line texts by formula (e.g. the `AGGREGATE` list above) cuts them; show such texts where the values are written, with `WrapText` and `VerticalAlignment = xlTop` on the column, and link there.
 - Conditional format by formula over a table's body (`=$C2=(1=0)`, first body cell selected when adding it): `ListColumns.Add`, `DataBodyRange.Delete`, `Resize` and `ListRows.Add` carry it to every new row and column, also in a workbook made from a template. Set on whole columns it works too, but the range splits. `(1=0)` instead of `FALSE` avoids a translated word in the formula.
 - A pivot on a table does not follow formula results in that table: after an input change it shows the old values until `Workbook.RefreshAll()` (10,000 rows: 20 ms). `SUMIFS` over the same table follows at once.
 - A workbook made from a template (`Workbooks.Add(path)`) keeps defined names (also hidden ones), data validation by a defined name, calculated columns (a new row is filled), CSE arrays and very hidden sheets. `Workbooks.Add(path)` throws "Unable to get the Add property of the Workbooks class" while that template file is open in the same instance.
