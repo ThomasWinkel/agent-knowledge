@@ -26,6 +26,7 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 
 - One cell `User.Paper = ThePage!DrawingScale/ThePage!PageScale`; sizes, geometry, text box (`TxtWidth`, `TxtPinX`), connection points as `<n>MM*User.Paper`; wrap `Width`/`Height` in `GUARD` (drops and resize otherwise overwrite them). Never in margins (page units: 10x too big at 1:10).
 - Real-size shapes whose line + text shall shrink with the scale: `LineWeight = <n>PT*ThePage!PageScale/ThePage!DrawingScale` (same for `Char.Size`).
+  Cells inherited from a style or theme stay page units and do not shrink: write them local too (measured 2026-12-23: a drawn rectangle's `LineWeight` `THEMEVAL()` 0.75 pt, the Normal style's text margins 4 pt). Text margins, indents and paragraph spacing are page units as well. `Char.Size` below 1 pt shows as 1 pt (0.65 pt asked at 1:20).
 - `Shape.Resize` (and the UI resize) writes a plain value into an unguarded `Width` (no longer follows a scale change); a `GUARD`ed one is not resized.
 - Paper-size shape the user may resize: store the paper size in a User cell, let `SETATREF` turn every write into paper size (measured 2026-12-23: COM drop + mouse drop at 1:1-1:20, `Shape.Resize`, `FormulaU`/`ResultIU` writes, mouse drag of side handles, Undo/Redo, scale change, paste between pages of other scales: paper size right in all):
   ```
@@ -60,6 +61,7 @@ Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 a
 - Page scale from a drop-down (measured 2026-12-23): page Shape Data fixed list `1:1;1:2;...` -> `User.K = IF(LOOKUP(Prop.Scale,Prop.Scale.Format)=0,1,IF(...))`, `DrawingScale = PageScale*User.K`, `PageWidth = 420MM*User.K` (paper size kept), grid `2.5MM*User.K`, `DrawingScaleType` 1-5. A choice rescales at once; paper-size formula shapes follow, positions stay in drawing units (as any scale change).
 - `XGridSpacing`/`YGridSpacing` are drawing units: fixed 2.5 mm = 0.25 mm on paper at 1:10. `2.5MM*DrawingScale/PageScale` in the page cell keeps a 2.5 mm paper grid and follows later scale changes; mouse moves then snap to it.
 - `LineToNodeX`, `LineToLineX`, `BlockSizeX`, `AvenueSizeX` keep their mm values on a scaled page (drawing units).
+- `Rounding` (line format) and a container's `User.msvSDContainerMargin` are drawing units too (measured 2026-12-23: 15 mm rounding looked 1.5 mm on paper at 1:10; a `3 mm` margin left a 0.3 mm paper gap at 1:10, `3MM*ThePage!DrawingScale/ThePage!PageScale` 3 mm at 1:1 and 1:10).
 - Dimension shapes (`DIMENG_M`) show the drawing distance (300 mm at 1:10 for 30 mm on paper), text 8 pt on paper.
 - `Page.Import` of a picture: same paper size at any scale.
 - A background page 1:1 behind a scaled foreground page prints its shapes at paper size: a border can come from an unscaled background page.
