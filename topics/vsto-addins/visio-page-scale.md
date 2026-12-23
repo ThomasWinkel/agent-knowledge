@@ -25,6 +25,17 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 - One cell `User.Paper = ThePage!DrawingScale/ThePage!PageScale`; sizes, geometry, text box (`TxtWidth`, `TxtPinX`), connection points as `<n>MM*User.Paper`; wrap `Width`/`Height` in `GUARD` (drops and resize otherwise overwrite them). Never in margins (page units: 10x too big at 1:10).
 - Real-size shapes whose line + text shall shrink with the scale: `LineWeight = <n>PT*ThePage!PageScale/ThePage!DrawingScale` (same for `Char.Size`).
 - `Shape.Resize` (and the UI resize) writes a plain value into an unguarded `Width` (no longer follows a scale change); a `GUARD`ed one is not resized.
+- Paper-size shape the user may resize: store the paper size in a User cell, let `SETATREF` turn every write into paper size (measured 2026-12-23: COM drop + mouse drop at 1:1-1:20, `Shape.Resize`, `FormulaU`/`ResultIU` writes, mouse drag of side handles, Undo/Redo, scale change, paste between pages of other scales: paper size right in all):
+  ```
+  User.W = 60 mm          (paper width; User.H alike)
+  Width  = SETATREF(User.W,SETATREFEVAL(SETATREFEXPR()*ThePage!PageScale/ThePage!DrawingScale))*User.Paper
+  ```
+  - The `set_expression` must read the page cells itself. With `SETATREFEXPR()/User.Paper` a scaling drop (from 1:9 on) divides by the master's factor 1 (`User.W` = 600 mm at 1:10: shape 10x too big); within the range of eight nothing is written (cell stays inherited).
+  - Every write stores its value in the formula (`SETATREFEXPR(1600 mm)`): `Width` turns local, later master edits of that cell no longer reach the instance. A `ResultIU` write stores a unitless number in `User.W` (internal inches; still right).
+  - Code that sizes it (`Shape.Resize`, fit to text) goes through the `SETATREF` too: no special case.
+  - `TEXTHEIGHT(TheText,TxtWidth)` returns drawing units (10x at 1:10): a fit-to-text height is `TEXTHEIGHT(...)+<n>MM*User.Paper`, rounded to a paper grid `2.5MM*User.Paper`.
+  - Rejected: `SETATREFEXPR()*DropOnPageScale/...` (stores a percentage; a paste onto a 1:1 page set `DropOnPageScale` to 100 %: shape 10x too big).
+- A right tab stop at the text edge, `Tabs.Position = Width-LeftMargin-RightMargin`, misses on a scaled page (`Width` drawing units, margins paper): at 1:10 the tab fell back to a default stop right after the text (seen); `Width/User.Paper-LeftMargin-RightMargin` should fit (_unverified_).
 
 ## Paste, scale change, groups
 
@@ -36,7 +47,7 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 
 Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 and 2000 instances of grouped masters (4-6 subshapes, all sizes follow the top shape's `Width`/`Height`), only the top shape given `User.Paper` + `GUARD(<n>MM*User.Paper)` + connection points; two runs, spread below 10 % except where noted.
 
-- File size: on a page whose scale differs from the master's, Visio saves each instance's results of every inherited cell that depends on the scale (`<Cell N='X' V='…' F='Inh'/>` for pins, sizes, geometry, text box, begin/end of every subshape): ~57 cells per instance instead of 2 (`PinX`, `PinY`). 2000 instances at 1:10: page XML 8.0 MB vs 1.2 MB, `.vsdx` 621 KB vs 181 KB. Same formulas on a page at the master's scale: nothing extra written (185 KB).
+- File size: on a page whose scale differs from the master's, Visio saves each instance's results of every inherited cell that depends on the scale (`<Cell N='X' V='…' F='Inh'/>` for pins, sizes, geometry, text box, begin/end of every subshape): ~57 cells per instance instead of 2 (`PinX`, `PinY`). 2000 instances at 1:10: page XML 8.0 MB vs 1.2 MB, `.vsdx` 621 KB vs 181 KB. Same formulas on a page at the master's scale: nothing extra written (185 KB). The extra cells follow the page's current scale, not the scale at drop: 500 instances dropped at 1:10, page then set to the masters' 1:1 and saved: 28750 -> 1875 cells, 224 -> 116 KB (set back to 1:10: as before); left over only one local `DropOnPageScale` per instance that was scaled at drop. Plain shapes without scale formulas: no change.
 - Drop (COM `Page.Drop` each): +5 % at the master's scale, +20 % at 1:10 (19.5 vs 16.4 ms per instance).
 - Copy + paste of all: also on a page at the masters' scale, not only where the scales differ (2000 instances, two runs; page 1:1 with 1:1 symbol masters, a quarter of the instances from a 1:10 master: copy +29-34 %, paste +51-53 %; page 1:10: copy +26-50 %, paste +29-36 %; plain shapes 16-17 s each). Cause not separated (the formulas themselves, or the instances of the other master scale).
 - Scale change of the page (`DrawingScale`, also Undo/Redo of it): 2000 instances 4-9 s vs 1.3 s for plain shapes; 500: 1.25 s vs 0.33 s. (1:1 -> 1:2 took 8-9 s, 1:10 -> 1:20 4-5 s; cause not examined.)
@@ -44,6 +55,7 @@ Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 a
 
 ## Grid, routing, others
 
+- Page scale from a drop-down (measured 2026-12-23): page Shape Data fixed list `1:1;1:2;...` -> `User.K = IF(LOOKUP(Prop.Scale,Prop.Scale.Format)=0,1,IF(...))`, `DrawingScale = PageScale*User.K`, `PageWidth = 420MM*User.K` (paper size kept), grid `2.5MM*User.K`, `DrawingScaleType` 1-5. A choice rescales at once; paper-size formula shapes follow, positions stay in drawing units (as any scale change).
 - `XGridSpacing`/`YGridSpacing` are drawing units: fixed 2.5 mm = 0.25 mm on paper at 1:10. `2.5MM*DrawingScale/PageScale` in the page cell keeps a 2.5 mm paper grid and follows later scale changes; mouse moves then snap to it.
 - `LineToNodeX`, `LineToLineX`, `BlockSizeX`, `AvenueSizeX` keep their mm values on a scaled page (drawing units).
 - Dimension shapes (`DIMENG_M`) show the drawing distance (300 mm at 1:10 for 30 mm on paper), text 8 pt on paper.
