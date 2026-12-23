@@ -44,6 +44,7 @@ Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 a
 
 ## Grid, routing, others
 
+- Page scale from a drop-down (measured 2026-12-23): page Shape Data fixed list `1:1;1:2;...` -> `User.K = IF(LOOKUP(Prop.Scale,Prop.Scale.Format)=0,1,IF(...))`, `DrawingScale = PageScale*User.K`, `PageWidth = 420MM*User.K` (paper size kept), grid `2.5MM*User.K`, `DrawingScaleType` 1-5. A choice rescales at once; paper-size formula shapes follow, positions stay in drawing units (as any scale change).
 - `XGridSpacing`/`YGridSpacing` are drawing units: fixed 2.5 mm = 0.25 mm on paper at 1:10. `2.5MM*DrawingScale/PageScale` in the page cell keeps a 2.5 mm paper grid and follows later scale changes; mouse moves then snap to it.
 - `LineToNodeX`, `LineToLineX`, `BlockSizeX`, `AvenueSizeX` keep their mm values on a scaled page (drawing units).
 - Dimension shapes (`DIMENG_M`) show the drawing distance (300 mm at 1:10 for 30 mm on paper), text 8 pt on paper.
