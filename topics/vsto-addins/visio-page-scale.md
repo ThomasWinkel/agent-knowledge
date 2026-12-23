@@ -1,0 +1,47 @@
+---
+title: Visio drawing scale and shapes
+description: "Read when shapes must work on Visio pages with a drawing scale (1:10, 1:100): drop scaling, range of eight, paper-size formulas, paste, scale change, grid, resize, minimum text."
+---
+
+# Visio drawing scale and shapes
+
+Page cells `PageScale` / `DrawingScale` set the scale; `DrawingScaleType` says whether the page counts as scaled (`0` no scale, `1`-`5` architectural, engineering, custom, metric, mechanical). Position, size and geometry cells are drawing units; `Char.Size`, `LineWeight`, text margins are page (paper) units.
+
+Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and real mouse; A3 pages 1:1-1:100.
+
+## Drop scaling (master scale vs page scale)
+
+- Master scale = the master's `PageSheet` `PageScale`/`DrawingScale`/`DrawingScaleType`. "Unmeasured" master = type `0`; "measured" = type `1`-`5`.
+- COM `Page.Drop` and a mouse drop from a stencil give the same sizes (all cases below).
+- Unmeasured master on a page of type `1`-`5`: within the range of eight (1:2, 1:5, 1:8) kept in drawing units (so 1/k small on paper); from 1:9 on scaled to paper size, `DropOnPageScale` = k x 100 %. All types `1`-`5` alike.
+- Unmeasured master on a page of type `0`: never scaled, even when `PageScale`/`DrawingScale` say 1:100 (scale cells set by code only change the numbers).
+- Measured master (1:100) on a page of type `1`-`5`: always kept in drawing units (1:1 page too); on a type `0` page antiscaled by the range of eight (`DropOnPageScale` 1 % at 1:1, 10 % at 1:10).
+- Drop scaling writes plain values: `Width = 7MM*ThePage!DrawingScale/ThePage!PageScale` became `69.999999999999 mm` (formula lost). `GUARD(...)` formulas survive (still right), but `DropOnPageScale` is set anyway.
+- Only `Width`/`Height` are scaled; constants inside other formulas (`Height-5MM`, pin offsets, header heights) are not: shapes built with such constants look broken after a scaling drop (bar collapsed, stroke moved). Docs: "Visio applies the 'range of eight' rule only to width and height values. Constants in formulas are not adjusted." ([aa201735](https://learn.microsoft.com/en-us/previous-versions/office/developer/office-xp/aa201735(v=office.10))).
+- `Masters.Drop(shape)` from a scaled page makes a measured master with that page's scale (shape kept in drawing units on every typed page).
+
+## Paper-size shapes (same size on paper at every scale)
+
+- One cell `User.Paper = ThePage!DrawingScale/ThePage!PageScale`; sizes, geometry, text box (`TxtWidth`, `TxtPinX`), connection points as `<n>MM*User.Paper`; wrap `Width`/`Height` in `GUARD` (drops and resize otherwise overwrite them). Never in margins (page units: 10x too big at 1:10).
+- Real-size shapes whose line + text shall shrink with the scale: `LineWeight = <n>PT*ThePage!PageScale/ThePage!DrawingScale` (same for `Char.Size`).
+- `Shape.Resize` (and the UI resize) writes a plain value into an unguarded `Width` (no longer follows a scale change); a `GUARD`ed one is not resized.
+
+## Paste, scale change, groups
+
+- Copy + paste between pages of other scales keeps drawing units: plain shapes change their paper size by the scale ratio, formula shapes stay right; no drop scaling, `DropOnPageScale` unchanged. Pasted from 1:10 onto 1:1 the selection landed far off the page (distances kept in drawing units).
+- Changing the scale later (cells or Page Setup): positions stay in drawing units, so the drawing shrinks toward the page origin on paper (1:1 -> 1:10: everything in the lower-left tenth); paper-size formula shapes keep their paper size and overlap; plain shapes shrink.
+- A group keeps its size when paper-size members grow on a scale change; members keep their drawing positions inside it.
+
+## Grid, routing, others
+
+- `XGridSpacing`/`YGridSpacing` are drawing units: fixed 2.5 mm = 0.25 mm on paper at 1:10. `2.5MM*DrawingScale/PageScale` in the page cell keeps a 2.5 mm paper grid and follows later scale changes; mouse moves then snap to it.
+- `LineToNodeX`, `LineToLineX`, `BlockSizeX`, `AvenueSizeX` keep their mm values on a scaled page (drawing units).
+- Dimension shapes (`DIMENG_M`) show the drawing distance (300 mm at 1:10 for 30 mm on paper), text 8 pt on paper.
+- `Page.Import` of a picture: same paper size at any scale.
+- A background page 1:1 behind a scaled foreground page prints its shapes at paper size: a border can come from an unscaled background page.
+- Minimum text: `Char.Size` below 1 pt shows as 1 pt (PDF 0.96 pt). Lines have no cell minimum, but the PDF export writes lines below 0.14 pt as 0.14 pt.
+
+## Gotchas
+
+- Setting only `PageScale`/`DrawingScale` by code (type stays `0`) is not what Page Setup produces: drops then behave like an unscaled page. Set `DrawingScaleType` too when testing. _Unverified:_ which type the Page Setup dialog writes for "custom scale" (expected `3`).
+- Microsoft's own masters: schematic symbols use `Width = <n>MM*ThePage!DrawingScale/ThePage!PageScale` without `GUARD` (lost on a scaling drop); furniture is measured at 1:100 with fixed `LineWeight`; only map shapes scale line + text with geometry.
