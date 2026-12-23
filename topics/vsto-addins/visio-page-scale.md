@@ -1,6 +1,6 @@
 ---
 title: Visio drawing scale and shapes
-description: "Read when shapes must work on Visio pages with a drawing scale (1:10, 1:100): drop scaling, range of eight, paper-size formulas, paste, scale change, grid, resize, minimum text."
+description: "Read when shapes must work on Visio pages with a drawing scale (1:10, 1:100): drop scaling, range of eight, paper-size formulas and their cost, paste, scale change, grid, resize, minimum text."
 ---
 
 # Visio drawing scale and shapes
@@ -31,6 +31,16 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 - Copy + paste between pages of other scales keeps drawing units: plain shapes change their paper size by the scale ratio, formula shapes stay right; no drop scaling, `DropOnPageScale` unchanged. Pasted from 1:10 onto 1:1 the selection landed far off the page (distances kept in drawing units).
 - Changing the scale later (cells or Page Setup): positions stay in drawing units, so the drawing shrinks toward the page origin on paper (1:1 -> 1:10: everything in the lower-left tenth); paper-size formula shapes keep their paper size and overlap; plain shapes shrink.
 - A group keeps its size when paper-size members grow on a scale change; members keep their drawing positions inside it.
+
+## Cost of paper-size formulas
+
+Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 and 2000 instances of grouped masters (4-6 subshapes, all sizes follow the top shape's `Width`/`Height`), only the top shape given `User.Paper` + `GUARD(<n>MM*User.Paper)` + connection points; two runs, spread below 10 % except where noted.
+
+- File size: on a page whose scale differs from the master's, Visio saves each instance's results of every inherited cell that depends on the scale (`<Cell N='X' V='…' F='Inh'/>` for pins, sizes, geometry, text box, begin/end of every subshape): ~57 cells per instance instead of 2 (`PinX`, `PinY`). 2000 instances at 1:10: page XML 8.0 MB vs 1.2 MB, `.vsdx` 621 KB vs 181 KB. Same formulas on a page at the master's scale: nothing extra written (185 KB).
+- Drop (COM `Page.Drop` each): +5 % at the master's scale, +20 % at 1:10 (19.5 vs 16.4 ms per instance).
+- Copy + paste of all: +30 % / +35-50 % (2000: copy 21-24 s vs 16 s, paste 20-24 s vs 16 s).
+- Scale change of the page (`DrawingScale`, also Undo/Redo of it): 2000 instances 4-9 s vs 1.3 s for plain shapes; 500: 1.25 s vs 0.33 s. (1:1 -> 1:2 took 8-9 s, 1:10 -> 1:20 4-5 s; cause not examined.)
+- Open, save, other page cells (`PageWidth`): no difference.
 
 ## Grid, routing, others
 
