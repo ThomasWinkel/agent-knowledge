@@ -12,7 +12,7 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 ## Drop scaling (master scale vs page scale)
 
 - Master scale = the master's `PageSheet` `PageScale`/`DrawingScale`/`DrawingScaleType`. "Unmeasured" master = type `0`; "measured" = type `1`-`5`.
-- COM `Page.Drop` and a mouse drop from a stencil give the same sizes (all cases below).
+- COM `Page.Drop` and a mouse drop from a stencil give the same sizes of 2D shapes (all cases below). Not of 1D shapes (measured 2026-12-23, Visio 2019 build 20625, masters measured 1:1, typed pages): a mouse drop lands at the master's length on paper (a 15.6 mm line: 156 mm drawing at 1:10, 312 mm at 1:20; a Dynamic-connector-based master 20 mm paper at 1:10 and 1:20), COM `Page.Drop` kept the drawing length of the plain line (15.6 mm) and gave the connector 5 mm on paper at 1:10 (not examined). `DropOnPageScale` stayed 100 % in all.
 - Unmeasured master on a page of type `1`-`5`: within the range of eight (1:2, 1:5, 1:8) kept in drawing units (so 1/k small on paper); from 1:9 on scaled to paper size, `DropOnPageScale` = k x 100 %. All types `1`-`5` alike.
 - Unmeasured master on a page of type `0`: never scaled, even when `PageScale`/`DrawingScale` say 1:100 (scale cells set by code only change the numbers).
 - Measured master (1:100) on a page of type `1`-`5`: always kept in drawing units (1:1 page too); on a type `0` page antiscaled by the range of eight (`DropOnPageScale` 1 % at 1:1, 10 % at 1:10).
@@ -60,7 +60,9 @@ Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 a
 
 - Page scale from a drop-down (measured 2026-12-23): page Shape Data fixed list `1:1;1:2;...` -> `User.K = IF(LOOKUP(Prop.Scale,Prop.Scale.Format)=0,1,IF(...))`, `DrawingScale = PageScale*User.K`, `PageWidth = 420MM*User.K` (paper size kept), grid `2.5MM*User.K`, `DrawingScaleType` 1-5. A choice rescales at once; paper-size formula shapes follow, positions stay in drawing units (as any scale change).
 - `XGridSpacing`/`YGridSpacing` are drawing units: fixed 2.5 mm = 0.25 mm on paper at 1:10. `2.5MM*DrawingScale/PageScale` in the page cell keeps a 2.5 mm paper grid and follows later scale changes; mouse moves then snap to it.
+- A new page (UI `visCmdNewForegroundPage` 2361, `visCmdInsertPageTab` 2202, COM `Pages.Add`) copies scale, `DrawingScaleType` and size of the page the window shows, but the grid formula only as its value (`25 mm` plain from a 1:10 page): a later scale change leaves that grid. An add-in can write the formula again on `PageAdded` (measured 2026-12-23).
 - `LineToNodeX`, `LineToLineX`, `BlockSizeX`, `AvenueSizeX` keep their mm values on a scaled page (drawing units).
+- `LineWeight` (and other page-unit cells) read in a geometry or size formula counts as a drawing length: `Width*0.5-LineWeight*0.5` in a paper-size shape is 10x too thin on paper at 1:10; multiply by the paper factor.
 - `Rounding` (line format) and a container's `User.msvSDContainerMargin` are drawing units too (measured 2026-12-23: 15 mm rounding looked 1.5 mm on paper at 1:10; a `3 mm` margin left a 0.3 mm paper gap at 1:10, `3MM*ThePage!DrawingScale/ThePage!PageScale` 3 mm at 1:1 and 1:10).
 - Dimension shapes (`DIMENG_M`) show the drawing distance (300 mm at 1:10 for 30 mm on paper), text 8 pt on paper.
 - `Page.Import` of a picture: same paper size at any scale.
