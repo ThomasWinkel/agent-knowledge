@@ -26,6 +26,7 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 
 - One cell `User.Paper = ThePage!DrawingScale/ThePage!PageScale`; sizes, geometry, text box (`TxtWidth`, `TxtPinX`), connection points as `<n>MM*User.Paper`; wrap `Width`/`Height` in `GUARD` (drops and resize otherwise overwrite them). Never in margins (page units: 10x too big at 1:10).
 - Real-size shapes whose line + text shall shrink with the scale: `LineWeight = <n>PT*ThePage!PageScale/ThePage!DrawingScale` (same for `Char.Size`).
+  Cells inherited from a style or theme stay page units and do not shrink: write them local too (measured 2026-12-23: a drawn rectangle's `LineWeight` `THEMEVAL()` 0.75 pt, the Normal style's text margins 4 pt). Text margins, indents and paragraph spacing are page units as well. `Char.Size` below 1 pt shows as 1 pt (0.65 pt asked at 1:20).
 - `Shape.Resize` (and the UI resize) writes a plain value into an unguarded `Width` (no longer follows a scale change); a `GUARD`ed one is not resized.
 - Paper-size shape the user may resize: store the paper size in a User cell, let `SETATREF` turn every write into paper size (measured 2026-12-23: COM drop + mouse drop at 1:1-1:20, `Shape.Resize`, `FormulaU`/`ResultIU` writes, mouse drag of side handles, Undo/Redo, scale change, paste between pages of other scales: paper size right in all):
   ```
