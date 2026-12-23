@@ -38,7 +38,7 @@ Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 a
 
 - File size: on a page whose scale differs from the master's, Visio saves each instance's results of every inherited cell that depends on the scale (`<Cell N='X' V='…' F='Inh'/>` for pins, sizes, geometry, text box, begin/end of every subshape): ~57 cells per instance instead of 2 (`PinX`, `PinY`). 2000 instances at 1:10: page XML 8.0 MB vs 1.2 MB, `.vsdx` 621 KB vs 181 KB. Same formulas on a page at the master's scale: nothing extra written (185 KB).
 - Drop (COM `Page.Drop` each): +5 % at the master's scale, +20 % at 1:10 (19.5 vs 16.4 ms per instance).
-- Copy + paste of all: +30 % / +35-50 % (2000: copy 21-24 s vs 16 s, paste 20-24 s vs 16 s).
+- Copy + paste of all: also on a page at the masters' scale, not only where the scales differ (2000 instances, two runs; page 1:1 with 1:1 symbol masters, a quarter of the instances from a 1:10 master: copy +29-34 %, paste +51-53 %; page 1:10: copy +26-50 %, paste +29-36 %; plain shapes 16-17 s each). Cause not separated (the formulas themselves, or the instances of the other master scale).
 - Scale change of the page (`DrawingScale`, also Undo/Redo of it): 2000 instances 4-9 s vs 1.3 s for plain shapes; 500: 1.25 s vs 0.33 s. (1:1 -> 1:2 took 8-9 s, 1:10 -> 1:20 4-5 s; cause not examined.)
 - Open, save, other page cells (`PageWidth`): no difference.
 
