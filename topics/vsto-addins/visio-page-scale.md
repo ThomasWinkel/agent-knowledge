@@ -19,6 +19,8 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 - Drop scaling writes plain values: `Width = 7MM*ThePage!DrawingScale/ThePage!PageScale` became `69.999999999999 mm` (formula lost). `GUARD(...)` formulas survive (still right), but `DropOnPageScale` is set anyway.
 - Only `Width`/`Height` are scaled; constants inside other formulas (`Height-5MM`, pin offsets, header heights) are not: shapes built with such constants look broken after a scaling drop (bar collapsed, stroke moved). Docs: "Visio applies the 'range of eight' rule only to width and height values. Constants in formulas are not adjusted." ([aa201735](https://learn.microsoft.com/en-us/previous-versions/office/developer/office-xp/aa201735(v=office.10))).
 - `Masters.Drop(shape)` from a scaled page makes a measured master with that page's scale (shape kept in drawing units on every typed page).
+- The master scale can be set afterwards by COM, directly on `Master.PageSheet` (`PageScale`, `DrawingScale`, `DrawingScaleType`; no `Master.Open`/`Close` needed); the master's shapes keep their drawing units. A copy by `stencil.Masters.Drop(master)` and a saved + reopened stencil keep it (measured 2026-12-23).
+- Measured 1:1 (`DrawingScaleType 4`, both scale cells equal) vs 1:10 master of the same real-size part: alike on every typed page (1:1-1:100, COM and mouse); on a type `0` page at 1:1 the 1:1 master is kept, the 1:10 one antiscaled to 1/10; on a type `0` page whose cells say 1:10 (only by code) the 1:1 master grows 10x. Pages made in the UI are type `0` only at 1:1 (below): a measured 1:1 master is right on every page a user can make.
 
 ## Paper-size shapes (same size on paper at every scale)
 
@@ -65,5 +67,6 @@ Measured 2026-12-23 (build 20625, add-in events off, `EventsEnabled = 0`): 500 a
 
 ## Gotchas
 
-- Setting only `PageScale`/`DrawingScale` by code (type stays `0`) is not what Page Setup produces: drops then behave like an unscaled page. Set `DrawingScaleType` too when testing. _Unverified:_ which type the Page Setup dialog writes for "custom scale" (expected `3`).
+- Setting only `PageScale`/`DrawingScale` by code (type stays `0`) is not what Page Setup produces: drops then behave like an unscaled page. Set `DrawingScaleType` too when testing.
+- Page Setup, tab Drawing Scale (measured 2026-12-23, English UI): `Custom scale` writes type `3`, `Pre-defined scale` (Metric) type `4`, `No scale (1:1)` type `0` with both scale cells equal (after a metric 1:1000 they stayed `1 m : 1 m`). Each choice keeps the paper size (`PageWidth` = paper x scale); the grid cells stay as they were. Microsoft's metric templates (Visio 2019, `*_M.VSTX`): scaled ones are type `4` (1:10-1:200), org charts type `3` at 1:1, all others (and `Documents.Add("")`) type `0` at 1:1.
 - Microsoft's own masters: schematic symbols use `Width = <n>MM*ThePage!DrawingScale/ThePage!PageScale` without `GUARD` (lost on a scaling drop); furniture is measured at 1:100 with fixed `LineWeight`; only map shapes scale line + text with geometry.
