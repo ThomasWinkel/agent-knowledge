@@ -7,7 +7,11 @@ description: Read when an agent runs Visio COM or UI-test scripts - a modal dial
 
 A modal dialog in Visio (Office `NUIDialog`, Win32 `#32770`, add-in message box) blocks the running COM call; the script waits without output until a tool timeout, often many minutes. `Application.AlertResponse` answers only some alerts (not dialogs opened by `DoCmd`, see [ribbon-ui-test](ribbon-ui-test.md)). Run the script in its own process and watch it from outside.
 
-Checks every 2 s, for Visio processes started after the watchdog:
+Watch and kill only the script's own Visio, not every one started after the watchdog: the user may open a drawing during a run (its security notice then counts as a blocking dialog, the abort kills the user's Visio). Own = started after the script and the command line has `-Embedding` (COM start: `/Automation -Embedding`, parent `svchost.exe`), or its parent chain (`Win32_Process.ParentProcessId`) reaches the script's process. Double-click and Start menu: parent `explorer.exe`, always a new process, the file does not land in the script's Visio (measured 2026-12, build 20729). In doubt not own. Two watchdogs at once would take each other's COM instances: run one after the other.
+
+The script gets the PID of its Visio from the window, not from `Application.ProcessID`: [visio-shapesheet-calls](visio-shapesheet-calls.md).
+
+Checks every 2 s, for the script's Visio processes:
 
 - **Main window disabled**: a visible top-level window of class `VISIOA` with `IsWindowEnabled == false` = some modal dialog is open (catches every dialog type).
 - **Dialog window**: visible top-level window of class `#32770` or `NUIDialog`; report its title (`GetWindowText`) and child texts (`EnumChildWindows` + `GetWindowText`). Re-check after ~3 s so short progress boxes do not count.
@@ -17,7 +21,7 @@ Checks every 2 s, for Visio processes started after the watchdog:
 On abort: kill the script process and those Visio processes, append the reason to the result file.
 
 ```csharp
-// Add-Type in PowerShell; pids = Visio processes started by the script
+// Add-Type in PowerShell; pids = the script's own Visio processes (above)
 EnumWindows((h, l) => {
     GetWindowThreadProcessId(h, out uint pid);
     if (!pids.Contains(pid) || !IsWindowVisible(h)) return true;
