@@ -44,7 +44,21 @@ if (-not $p.WaitForExit(180000)) { Stop-Process -Id $p.Id -Force }   # then kill
 
 Also dump the script's own PowerShell process: it shows the COM call that waits (on a pipeline thread, not thread 0).
 
-A Visio still running ~10 s after the script ended (`Quit()` returned, process stays): no dump needed, kill it by its Windows PID. Seen in 5 of 8 runs with `Quit()` right after a long add-in command and in 5 of 175 short script runs (Visio 2019 C2R x64 with a VSTO add-in, 2026-11). The dumps (~1.1-1.2 GB each) all showed the same: main thread idle in Visio's message loop (`win32u!NtUserWaitMessage` under `VISLIB`), managed threads only main + finalizer + one idle, no lock held (`!syncblk`), so the add-in was not busy. Cause unknown.
+A Visio still running ~10 s after the script ended (`Quit()` returned, process stays): no dump needed, kill it by its Windows PID. Seen in 5 of 8 runs with `Quit()` right after a long add-in command and in 5 of 175 short script runs (Visio 2019 C2R x64 with a VSTO add-in, 2026-11). The dumps (~1.1-1.2 GB each) all showed the same: main thread idle in Visio's message loop (`win32u!NtUserWaitMessage` under `VISLIB`), managed threads only main + finalizer + one idle, no lock held (`!syncblk`), so the add-in was not busy. Cause unknown. The same idle state seen once in a Visio used by hand (build 20625, 2026-12): the X (`SC_CLOSE`) did nothing and `QueryCancelQuit` never fired; Visio closed as soon as the VSTO add-in was unchecked in Developer > `COM Add-ins`.
+
+### Gotcha: cdb can leave the process frozen
+
+`cdb -pv` suspends all threads; only a clean end (`qd`, `q`) resumes them. If `qd` is never reached and stdin is empty (script, agent shell), cdb exits and **every thread stays suspended**: the window hangs and COM calls time out, which looks like the hang you are after. Measured on throwaway processes (cdb 10.0.29708, 2026-12):
+
+| `-c` | threads after |
+|---|---|
+| `~0e k 3; qd` or `~*k 3; ~0k 3; qd` | running |
+| `~0e k 3; ~*k 3; qd` or `~0e k 3; ~0k 3; qd` | all suspended |
+| `k 3` (no `qd`) | all suspended |
+
+- `~0e <cmd>` takes the rest of the line as its command; another `~` command in it fails (`Ignoring recursive thread command`) and drops everything after it, `qd` too. Put commands on lines of their own in a `-cf` file, `qd` last.
+- On a process that must live on, take the dump and read that instead of stacks from the live process. Check: `quit:` in the cdb output, and no thread left suspended: `(Get-Process -Id $procId).Threads | Where-Object { $_.ThreadState -eq 'Wait' -and $_.WaitReason -eq 'Suspended' }`.
+- Repair: `NtResumeProcess` (ntdll, handle with `PROCESS_SUSPEND_RESUME` 0x0800) once per failed cdb run; a frozen Visio went on normally after it.
 
 Read it later (first read downloads symbols, ~1 min; then seconds):
 
