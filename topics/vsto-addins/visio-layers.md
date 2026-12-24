@@ -26,7 +26,25 @@ A shape that becomes invisible through its layers (every layer it is on hidden) 
 - For good: showing the layer again does not bring it back (also when hide and show run in one undo scope). Only Undo of the hide does.
 - Same when the shape is added to a hidden layer, when its page is not shown in any window, and when the container is locked (`User.msvSDContainerLocked` = `TRUE`).
 - Stays a member: shape still visible through another layer; layer only locked or `Print` = 0; container on the same hidden layer; shape hidden by its own formulas (`NoShow` of each geometry + `HideText`).
-- So switching layers off (variants, filters) silently ends the container membership of what they hide, and everything that reads it (`CONTAINERSHEETREF` formulas, code by `MemberOfContainers`). Keep the membership elsewhere and add it back with `ContainerProperties.AddMember` once shown, or hide by formula ([Hide by layer or by formula](#hide-by-layer-or-by-formula)).
+- So switching layers off (variants, filters) silently ends the container membership of what they hide, and everything that reads it (`CONTAINERSHEETREF` formulas, code by `MemberOfContainers`). Keep the members (next section), or hide by formula ([Hide by layer or by formula](#hide-by-layer-or-by-formula)).
+- `ContainerProperties.AddMember` with a hidden shape throws `Invalid parameter.`; one hidden shape in a selection fails the whole call.
+
+### Keep hidden shapes in their containers
+
+The membership is the `Relationships` cell of both sides: container `SUM(DEPENDSON(1,<member>!SheetRef(),...))`, member `SUM(DEPENDSON(4,<container>!SheetRef(),...))`. Visio respects `GUARD` there: guard the cells, switch the layer, write the plain formulas back, all in one undo scope. Visio does not check again afterwards: the shapes stay members while hidden, also after moving or widening the container and after save + reopen; a container made too small for the shape lets it go.
+
+```csharp
+// ids: the containers and those of their members the change hides or shows
+var formulas = Read(page, ids);                               // Page.GetFormulasU, visSectionObject / visRowShapeLayout / visSLORelationships
+Write(page, ids, formulas.Select(f => $"GUARD({f})"));        // Page.SetFormulas, visSetBlastGuards | visSetUniversalSyntax
+layer.CellsC[(short)VisCellIndices.visLayerVisible].FormulaU = "0";
+Write(page, ids, formulas);                                   // never leave the container guarded: it could take no new member
+```
+
+- Do the same when **showing** the layer: Undo of the show hides it again and would throw the members out. With the guards in both directions Undo and Redo of hide, show, `Layer.Add` and `Layer.Remove` keep the members.
+- Writing the formulas back after the hide without a guard also makes the shapes members again, but `CONTAINERSHEETREF` formulas read their fallback in between, and Undo of a later show loses the members.
+- One `SetFormulas` call per step: 151 cells 21-41 ms, cell by cell (`FormulaForceU`) 1.4 s; it grows faster than the number of members (501 cells of a container with 1,000 members: 23.6 s for guard on + off).
+- A kept member on a hidden **locked** layer: `Duplicate` of the container fails as a whole ([Locked layer](#locked-layer-what-fails)), `DeleteEx(0)` too; `Shape.Delete()` and `DeleteEx(visDeleteNoContainerMembers)` delete the container and leave the members. On a hidden unlocked layer `Duplicate` copies it along, `DeleteEx(0)` deletes it unseen.
 
 ## Hide by layer or by formula
 
@@ -34,7 +52,7 @@ What a user can still do with a hidden shape (real mouse and keys, Visio 2019):
 
 | Hidden by | Click | Marquee, Ctrl+A | Container membership | Paste, Ctrl+D |
 |---|---|---|---|---|
-| Hidden layer | no | no | **lost** | works |
+| Hidden layer | no | no | **lost**, unless [kept](#keep-hidden-shapes-in-their-containers) | works |
 | Formula (`NoShow` + `HideText` in every part) | no | **selected** (Delete removes it unseen; the selection outline shows) | kept | works |
 | Formula + visible locked layer | no | no | kept | **fails** where the target page has that locked layer ([Locked layer](#locked-layer-what-fails)) |
 
@@ -91,4 +109,4 @@ Layers travel with the shape **by name**:
 - A `Layer` object got by `Layers.Item("dUp")` or `Layers.Add("DUP")` reports the string you passed as `Name` (`dUp`), not the stored name (`Dup`). Read names from `Layers.Item(index)`.
 - Removing shapes from all other layers makes hiding by layer reliable, but loses the user's layer assignments for good.
 
-Verified with Visio Pro 2019 C2R x64 by COM automation (`Visio.InvisibleApp`); print by `Document.PrintOut` to `Microsoft Print to PDF` and by `ExportAsFixedFormat`, PDF text checked (2026-10). Visible rule also by hand in Visio. Layer color by `Page.Export` to PNG, pixels checked. Container membership by COM, UI selection, paste and Ctrl+D by real mouse and keys in a visible Visio 2019 build 20625 (2026-12-18). _Unverified:_ dragging a container with a locked member by mouse; layer color on text, on colored fills and in print; whether the Layers dialog renames `Name` only or also `NameU`.
+Verified with Visio Pro 2019 C2R x64 by COM automation (`Visio.InvisibleApp`); print by `Document.PrintOut` to `Microsoft Print to PDF` and by `ExportAsFixedFormat`, PDF text checked (2026-10). Visible rule also by hand in Visio. Layer color by `Page.Export` to PNG, pixels checked. Container membership by COM, UI selection, paste and Ctrl+D by real mouse and keys in a visible Visio 2019 build 20625 (2026-12-18). Keeping hidden members by COM in a visible Visio 2019 build 20729 (2026-12-24). _Unverified:_ dragging a container with a locked member by mouse; layer color on text, on colored fills and in print; whether the Layers dialog renames `Name` only or also `NameU`.
