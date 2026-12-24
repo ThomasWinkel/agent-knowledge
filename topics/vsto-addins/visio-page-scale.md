@@ -1,6 +1,6 @@
 ---
 title: Visio drawing scale and shapes
-description: "Read when shapes must work on Visio pages with a drawing scale (1:10, 1:100): drop scaling, range of eight, paper-size formulas and their cost, paste, scale change, grid, resize, minimum text."
+description: "Read when shapes must work on Visio pages with a drawing scale (1:10, 1:100): drop scaling, drag picture, range of eight, paper-size formulas and their cost, paste, scale change, grid, resize, minimum text."
 ---
 
 # Visio drawing scale and shapes
@@ -21,6 +21,18 @@ Measured 2026-12-20/23, Visio 2019 C2R x64 build 20625, COM from PowerShell and 
 - `Masters.Drop(shape)` from a scaled page makes a measured master with that page's scale (shape kept in drawing units on every typed page).
 - The master scale can be set afterwards by COM, directly on `Master.PageSheet` (`PageScale`, `DrawingScale`, `DrawingScaleType`; no `Master.Open`/`Close` needed); the master's shapes keep their drawing units. A copy by `stencil.Masters.Drop(master)` and a saved + reopened stencil keep it (measured 2026-12-23).
 - Measured 1:1 (`DrawingScaleType 4`, both scale cells equal) vs 1:10 master of the same real-size part: alike on every typed page (1:1-1:100, COM and mouse); on a type `0` page at 1:1 the 1:1 master is kept, the 1:10 one antiscaled to 1/10; on a type `0` page whose cells say 1:10 (only by code) the 1:1 master grows 10x. Pages made in the UI are type `0` only at 1:1 (below): a measured 1:1 master is right on every page a user can make.
+
+## Drag picture (master dragged from a stencil)
+
+Measured 2026-12-24 (Visio 2019 build 20625, real mouse, screen pictures during the drag): what hangs at the mouse depends on the master's scale, not on what the drop will give.
+
+- Within the range of eight: a picture, sized by the master's drawing units. Real-size parts look right; paper-size shapes (`<n>MM*User.Paper`) are wrong by the scale ratio (master 1:1 on a 1:5 page: 1/5 of the size it has after the drop).
+- Beyond it (master 1:1 on 1:10 and 1:20, master 1:10 on 1:1): only a dashed frame in the master's paper size. A real-size part measured 1:1 shows a frame 10x too big on a 1:10 page, though the drop is right.
+- Master scale = page scale: picture in the right size for both kinds; a 1D line landed with its real length.
+- An add-in can set `Master.PageSheet` `DrawingScale` for the drag, also in a stencil opened read-only (`UniqueID` and `Saved` stay). When: `visEvtCodeMouseDown` (fires for docked stencil windows, `Window.Type` 7), work posted by `Control.BeginInvoke`: in the event itself `Window.SelectedMasters` is still the previous selection. `MouseEvent.DragState` Begin is too late (the frame stays).
+- Every such write is an Undo step of the application. Open an undo scope at mouse down, end it when Visio is idle and the button is up: keep it if a drop came (`EnterScope` with other IDs than the own scope and 1470 `Set Formula`), else drop it (click, Esc: no step left).
+- Set the scale back afterwards, also in the copy the drop made in the drawing (`MasterAdded`): later drops reuse that copy, and a 1:10 copy drops real-size parts at 1/10 on a type `0` page.
+- `Event.SetFilterActions` on the `MouseMove` event: `int[]` pairs threw `An exception occurred.`, `object[]` and `short[]` `Specified array was not of the expected type.`; working form not found.
 
 ## Paper-size shapes (same size on paper at every scale)
 
