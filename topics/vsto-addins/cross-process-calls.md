@@ -36,6 +36,8 @@ Measured (Visio Pro C2R x64 build 20625, Debug add-in, 2026-11), caller = the sa
 
 Visio registers every open document in the Running Object Table under its full path (object = `Document`), also one opened read-only (`visOpenRO`); `GetActiveObject("Visio.Application")` gives only one instance. Find a document by path like an Excel workbook ([excel-write-table](excel-write-table.md)): enumerate the ROT, compare `IMoniker.GetDisplayName` ignoring case, `GetObject`; `Document.Application` is its instance. Not `GetObject(path)`: it opens a closed file. Verified: Visio 16.0 build 20625, 2026-11, two instances started by script; read-only document opened in a new instance by an Excel VSTO add-in. Not checked: a new document never saved.
 
+A running Visio can be missing in the ROT: after other instances had started and ended, one without an open document had no entry (`GetActiveObject` fails with `MK_E_UNAVAILABLE`); bringing its window to the front and away did not register it again, and a `.vsdx` started by the shell opened a new process (build 20625, 2026-12). So get the `Application` object before starting other instances. Without COM its dialogs still work by UI Automation and real keys: Developer > `COM Add-ins...` (list drawn by Office, class `bosa_sdm_Mso96`, no items for UI Automation; Space unchecks the selected add-in, Enter = OK; writes `LoadBehavior` 2).
+
 ## Events of another Office app
 
 A Visio add-in subscribed `Excel.Application.SheetSelectionChange` (Excel started by the add-in):
