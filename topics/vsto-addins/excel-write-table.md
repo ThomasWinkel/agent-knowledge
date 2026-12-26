@@ -87,15 +87,18 @@ Recipe to write data into a workbook made from a user's template (their formulas
 ```csharp
 var wb = excel.Workbooks.Add(templatePath);   // unsaved copy "MyTemplate1"; the file is untouched; any .xltx/.xlsx
 // per table: clear filters of every table on the sheet first (see Filtered or protected sheet)
+var totals = list.ShowTotals;
+if (totals) list.ShowTotals = false;          // see Total row
 if (list.ListRows.Count > 0) list.DataBodyRange.Delete();
-list.Resize(sheet.Range[sheet.Cells[top, left], sheet.Cells[top + n + (list.ShowTotals ? 1 : 0), left + width - 1]]);
+list.Resize(sheet.Range[sheet.Cells[top, left], sheet.Cells[top + n, left + width - 1]]);
+if (totals) list.ShowTotals = true;
 // then one Range.Value write per column, matched by header name; then:
 wb.RefreshAll();
 ```
 
 - `Workbooks.Add(path)` took 85 ms; the copy opens with the sheet that was active when the template was saved. `Worksheets.Add` activates the new sheet: activate the template's front sheet again at the end.
 - After deleting the body the remaining insert row keeps the column formats; `Resize` refills calculated columns (`=[@Sales]*0.9`) into the new rows. `SUM(Lines[Sales])` and `SUMIFS` over the table follow the new row count.
-- Total row: a `Resize` whose range includes one extra row keeps it as the total row with its `SUBTOTAL`. Toggling `ShowTotals` off and on also restores it.
+- **Total row: switch `ShowTotals` off before the delete, on after the resize.** It comes back with its label, `SUBTOTAL`, own formulas and cell color, and every row has the calculated columns' formulas. Do not resize over it (range with one extra row), measured with a 3-row template table: 8 new rows: the last one gets no calculated formula; 2 or 3 new rows: the table ends one row short and the last row's values overwrite the totals, without an error (Excel 2019 build 16.0.20729, 2026-12-26).
 - Cells below the table are not safe: the body delete moves them up into the table's range and the resize overwrites them (a note below the table was lost). Keep data sheets for the table alone.
 - `ListColumns.Add()` for a missing column: the new column takes its left neighbour's number format (`#,##0.00` spread to hour and text columns): set its format explicitly, `General` if it has none.
 - `RefreshAll` refreshed a pivot on the table synchronously (5 ms). A pivot with `HasAutoFormat = true` (Excel's default "Autofit column widths on update") resizes its columns on every refresh, also columns shared with cells above it (a date above the pivot became `########`): set `PivotTable.HasAutoFormat = false` in the template.
