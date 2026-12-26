@@ -22,7 +22,7 @@ German UI words differ per system, and the same English word maps to several Ger
 | Vendor's item number | SAP Material Number Used by Vendor (`EINA-IDNLF`, info record); BC Vendor Item No.; Odoo Vendor Product Code; ERPNext Supplier Part Number | SAP "Materialnummer beim Lieferanten", "Lieferantenmaterialnummer" (KBA 2302619, 2325963 keywords); BC (docs) list "Item Vendor Catalog" = "Artikel-Lieferantenkatalog"; Odoo "Produktcode des Lieferanten"; ERPNext "Lieferanten-Artikelnummer" |
 | Manufacturer part number | Manufacturer Part Number (MPN) | ERPNext "Herstellernummer" |
 | Manufacturer | manufacturer | Hersteller |
-| Bill of materials | BOM; BC production BOM / assembly BOM | "Stückliste"; BC "Fertigungsstückliste" (also "Produktionsstückliste"), "Montagestückliste"; Odoo kit "Bausatz"; phantom BOM "Phantomstückliste" |
+| Bill of materials | BOM; BC production BOM / assembly BOM | "Stückliste"; BC "Fertigungsstückliste" (also "Produktionsstückliste"), "Montagestückliste"; Odoo kit "Bausatz"; phantom BOM "Phantomstückliste"; Infor LN phantom item "Fiktiver Artikel" (docs.infor.com) |
 | BOM kinds (general) | single-level BOM, indented BOM, quantity summary, variant/modular BOM | Baukastenstückliste, Strukturstückliste, Mengenübersichtsstückliste, Variantenstückliste (Wikipedia "Stückliste") |
 | Lot / batch | lot, batch | "Charge" (ERPNext, BC docs); "Los" (Odoo: Los-/Seriennummer) |
 | Serial number | serial number | Seriennummer |
